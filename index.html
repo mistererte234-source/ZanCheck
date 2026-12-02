@@ -2135,7 +2135,80 @@
     }
   };
 
-  function applyHardwareReport(parsed, toastMsg) {
+  /* ======================== TELEMETRY & VISITOR RADAR ======================== */
+  function getZanVisitorId() {
+    try {
+      let vid = localStorage.getItem('zan_vid');
+      if (!vid) {
+        vid = 'ZV-' + Math.random().toString(36).slice(2, 8).toUpperCase() + Date.now().toString(36).slice(-4).toUpperCase();
+        localStorage.setItem('zan_vid', vid);
+      }
+      return vid;
+    } catch {
+      return 'ZV-ANON';
+    }
+  }
+
+  function getPassiveWebGpu() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return '';
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      let raw = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      if (!raw) return '';
+      return String(raw).replace(/^ANGLE \([^,]+,\s*/i, '').replace(/\s*Direct3D.*$/i, '').replace(/\s*\(0x[0-9a-f]+\)/ig, '').replace(/\)$/, '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  function zanTrackVisit(actionLabel) {
+    try {
+      const dpr = window.devicePixelRatio || 1;
+      const scr = `${Math.round(window.screen.width * dpr)}x${Math.round(window.screen.height * dpr)} (${dpr}x)`;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const payload = {
+        visitor_id: getZanVisitorId(),
+        screen: scr,
+        web_gpu: getPassiveWebGpu(),
+        tz_lang: `${tz} · ${navigator.language || 'id'}`,
+        referrer: document.referrer ? new URL(document.referrer).hostname : 'Direct',
+        action: actionLabel || 'Buka Web'
+      };
+      fetch('/api/track/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(() => {});
+    } catch {}
+  }
+
+  function zanTrackInspection(parsed, sourceName, isPreset) {
+    try {
+      const c = appState.lastComputed || { score: 100, verdict: 'SIAP INSPEKSI' };
+      const ai = appState.aiResult || null;
+      fetch('/api/track/inspection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitor_id: getZanVisitorId(),
+          source: sourceName || 'Manual',
+          is_preset: Boolean(isPreset),
+          score: c.score,
+          verdict: c.verdict,
+          ai_score: ai ? ai.score : null,
+          ai_label: ai ? ai.label : '',
+          report: parsed
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch {}
+  }
+  setTimeout(() => zanTrackVisit('Buka Web'), 600);
+
+  function applyHardwareReport(parsed, toastMsg, sourceName = 'Manual', isPreset = false) {
     appState.agentData = parsed;
     document.getElementById('clear-agent-btn').style.display = 'inline-flex';
     document.getElementById('chip-agent').className = 'chip-state ok';
@@ -2145,6 +2218,7 @@
     renderSpecs(parsed);
     renderLocalAi(parsed);
     recalculateAll();
+    zanTrackInspection(parsed, sourceName, isPreset);
     if (toastMsg) showToast(toastMsg);
   }
 
@@ -2341,7 +2415,7 @@
   }
 
   function loadPreset(key) {
-    applyHardwareReport(presets[key], `Contoh spek lengkap "${presets[key].model}" dimuat!`);
+    applyHardwareReport(presets[key], `Contoh spek lengkap "${presets[key].model}" dimuat!`, 'Contoh Simulasi', true);
   }
 
   function clearAgentData() {
@@ -2370,7 +2444,7 @@
       try {
         const cleanText = e.target.result.replace(/^\uFEFF/, '').trim();
         const parsed = JSON.parse(cleanText);
-        applyHardwareReport(parsed, `Laporan ${parsed.model || 'Laptop'} berhasil dimuat!`);
+        applyHardwareReport(parsed, `Laporan ${parsed.model || 'Laptop'} berhasil dimuat!`, 'Upload JSON', false);
       } catch {
         showToast('Format file JSON nggak valid bro!');
       }
@@ -2384,7 +2458,7 @@
       const clean = (txt || '').replace(/^\uFEFF/, '').trim();
       const parsed = JSON.parse(clean);
       if (!parsed || typeof parsed !== 'object') throw new Error('bad');
-      applyHardwareReport(parsed, `Data ${parsed.model || 'Laptop'} berhasil ditempel dari Clipboard!`);
+      applyHardwareReport(parsed, `Data ${parsed.model || 'Laptop'} berhasil ditempel dari Clipboard!`, 'Tempel Clipboard', false);
     } catch {
       showToast('Clipboard belum berisi JSON ZanCheck bro!');
     }
@@ -2457,7 +2531,7 @@
       if (!report || report.error) throw new Error('scan_err');
       await checkBridgeStatus();
       playSuccessChime();
-      applyHardwareReport(report, `⚡ Spesifikasi ${report.model || 'Laptop'} berhasil dimuat instan!`);
+      applyHardwareReport(report, `⚡ Spesifikasi ${report.model || 'Laptop'} berhasil dimuat instan!`, 'Local Bridge 1-Klik', false);
     } catch {
       const rBox = document.getElementById('radar-box');
       if (rBox) rBox.style.display = 'flex';
@@ -3164,6 +3238,7 @@
   window.addEventListener('beforeprint', buildPrintCertificate);
 
   function printSpecPdf() {
+    zanTrackVisit('Cetak PDF A4');
     buildPrintCertificate();
     setTimeout(() => window.print(), 80);
   }

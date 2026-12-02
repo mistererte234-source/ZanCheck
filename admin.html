@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ZanCheck Admin Radar — Monitoring &amp; History</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070b;
+    --card: rgba(20, 20, 30, 0.72);
+    --surface: rgba(255, 255, 255, 0.045);
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hi: rgba(255, 46, 147, 0.4);
+    --grad: linear-gradient(135deg, #ff8c37 0%, #ff2e93 52%, #a855f7 100%);
+    --grad-soft: linear-gradient(135deg, rgba(255,140,55,0.15), rgba(255,46,147,0.15), rgba(168,85,247,0.15));
+    --text: #f6f5f9;
+    --muted: #9896a8;
+    --dim: #626073;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #fb7185;
+    --cyan: #38bdf8;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(255, 140, 55, 0.12), transparent 36%),
+      radial-gradient(circle at 85% 15%, rgba(168, 85, 247, 0.14), transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(255, 46, 147, 0.09), transparent 45%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Login Gate */
+  #login-view {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 410px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding: 34px 28px;
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75);
+    text-align: center;
+  }
+  .login-card img {
+    height: 62px;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 8px 24px rgba(255, 46, 147, 0.4));
+  }
+  .login-card h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .field {
+    text-align: left;
+    margin-top: 16px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s var(--ease);
+  }
+  .input:focus { border-color: #ff2e93; }
+  .err-msg {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--red);
+    min-height: 18px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    text-decoration: none;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--grad);
+    color: #fff;
+    box-shadow: 0 10px 26px -6px rgba(255, 46, 147, 0.5);
+  }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-glass { background: var(--surface); border-color: var(--border); }
+  .btn-glass:hover { background: var(--surface-hover); border-color: rgba(255,255,255,0.2); }
+  .btn-danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.35); color: var(--red); }
+  .btn-danger:hover { background: rgba(251, 113, 133, 0.24); }
+  .btn-sm { padding: 7px 11px; font-size: 0.74rem; border-radius: 9px; }
+
+  /* Dashboard Layout */
+  #dash-view { display: none; max-width: 1280px; margin: 0 auto; padding: 20px 18px 64px; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    backdrop-filter: blur(22px);
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .brand img { height: 40px; }
+  .brand h2 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .pulse-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 10px var(--green); display: inline-block;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 20px;
+    backdrop-filter: blur(18px);
+  }
+  .kpi-lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; }
+  .kpi-val { font-size: 2rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.03em; }
+  .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+
+  /* Controls Bar */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-group button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.18s var(--ease);
+  }
+  .seg-group button.active {
+    background: var(--grad);
+    color: #fff;
+  }
+  .search-input {
+    min-width: 250px;
+    flex: 1;
+    max-width: 360px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--border-hi); }
+
+  /* Data Table Card */
+  .panel-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    backdrop-filter: blur(20px);
+    margin-bottom: 20px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 880px; }
+  th {
+    text-align: left;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 11px 13px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 13px;
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.025); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; }
+  .pill {
+    display: inline-block;
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .pill.ok { background: rgba(52,211,153,0.16); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .pill.warn { background: rgba(251,191,36,0.18); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+  .pill.bad { background: rgba(251,113,133,0.18); color: var(--red); border: 1px solid rgba(251,113,133,0.38); }
+  .pill.info { background: rgba(56,189,248,0.15); color: var(--cyan); border: 1px solid rgba(56,189,248,0.32); }
+  .pill.sim { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35); }
+
+  /* Modal Detail */
+  #detail-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 4, 8, 0.82);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9000;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 860px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #12121b;
+    border: 1px solid var(--border-hi);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.85);
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .modal-grid { grid-template-columns: 1fr; } }
+  .m-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 15px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .m-card h4 {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #ffb07a;
+    margin-bottom: 7px;
+  }
+
+  footer {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .zandev-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
+    padding: 6px 13px;
+    border-radius: 99px;
+    background: var(--grad-soft);
+    border: 1px solid rgba(255, 46, 147, 0.3);
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN GATE -->
+<div id="login-view">
+  <form class="login-card" onsubmit="doLogin(event)">
+    <img src="/logo.png" alt="ZanCheck">
+    <h1>ZanCheck Admin Radar</h1>
+    <div style="font-size:0.8rem;color:var(--muted);margin-top:4px">Login khusus bos buat mantau pengunjung &amp; histori cek laptop</div>
+
+    <div class="field">
+      <label for="inp-user">Username</label>
+      <input class="input" id="inp-user" type="text" autocomplete="username" placeholder="Masukkan username" required>
+    </div>
+    <div class="field">
+      <label for="inp-pass">Password</label>
+      <input class="input" id="inp-pass" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+    </div>
+
+    <div class="err-msg" id="login-err"></div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;padding:12px" id="btn-login">
+      🔐 Masuk ke Radar Admin
+    </button>
+    <div style="margin-top:16px">
+      <a href="/" style="font-size:0.76rem;color:var(--muted);text-decoration:none">← Kembali ke Halaman Utama ZanCheck</a>
+    </div>
+  </form>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="dash-view">
+  <header class="topbar">
+    <a href="/" class="brand">
+      <img src="/logo.png" alt="ZanCheck">
+      <div>
+        <h2>ZanCheck Admin Radar</h2>
+        <div style="font-size:0.75rem;color:var(--muted);display:flex;align-items:center;gap:6px">
+          <span class="pulse-dot"></span>
+          <span id="server-clock">Live Telemetry Aktif</span>
+        </div>
+      </div>
+    </a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:0.76rem;color:var(--muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:4px">
+        <input type="checkbox" id="auto-refresh-chk" checked onchange="toggleAutoRefresh()" style="accent-color:#ff2e93">
+        Auto-Refresh (10s)
+      </label>
+      <button class="btn btn-glass btn-sm" onclick="fetchOverview()">🔄 Refresh</button>
+      <button class="btn btn-glass btn-sm" onclick="exportCsv()">📥 Export CSV</button>
+      <button class="btn btn-danger btn-sm" onclick="clearPresets()">🧹 Hapus Log Simulasi</button>
+      <button class="btn btn-glass btn-sm" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </header>
+
+  <!-- KPI Summary -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-lbl">Pengunjung Unik</div>
+      <div class="kpi-val" id="kpi-visitors" style="color:var(--cyan)">0</div>
+      <div class="kpi-sub" id="kpi-today">0 sesi aktif hari ini</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Total Laptop Diinspeksi</div>
+      <div class="kpi-val" id="kpi-real" style="color:var(--green)">0</div>
+      <div class="kpi-sub" id="kpi-preset">+ 0 tes tombol simulasi</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Rata-Rata Skor &amp; Baterai</div>
+      <div class="kpi-val" id="kpi-avg-score" style="color:var(--amber)">--</div>
+      <div class="kpi-sub" id="kpi-avg-bat">Rata-rata Battery Health: --</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Rata-Rata Skor AI Lokal</div>
+      <div class="kpi-val" id="kpi-avg-ai" style="color:#d8b4fe">--</div>
+      <div class="kpi-sub">Dari unit asli yang di-scan</div>
+    </div>
+  </section>
+
+  <!-- Filter & Search Controls -->
+  <div class="controls-bar">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="seg-group" id="tab-seg">
+        <button class="active" onclick="switchTab('both', this)">Semua Panel</button>
+        <button onclick="switchTab('insp', this)">💻 Riwayat Cek Laptop</button>
+        <button onclick="switchTab('visit', this)">👁️ Pengunjung &amp; Device</button>
+      </div>
+      <div class="seg-group" id="filter-seg">
+        <button class="active" onclick="setFilter('all', this)">Semua</button>
+        <button onclick="setFilter('real', this)">Real Scan Saja</button>
+        <button onclick="setFilter('today', this)">Hari Ini</button>
+      </div>
+    </div>
+    <input type="search" class="search-input" id="search-box" placeholder="🔍 Cari model laptop, CPU, VGA, IP, browser..." oninput="renderTables()">
+  </div>
+
+  <!-- Table 1: Laptop Inspection History -->
+  <section class="panel-card" id="panel-insp">
+    <div class="panel-head">
+      <div>
+        <h3 style="font-size:1rem;font-weight:800">💻 Riwayat Inspeksi Laptop Pengunjung</h3>
+        <div style="font-size:0.76rem;color:var(--muted)">Klik tombol <strong>Detail</strong> untuk melihat seluruh spesifikasi jeroan unit (RAM per slot, Dual VGA, SSD SMART, Baterai, SN)</div>
+      </div>
+      <span class="pill info" id="insp-count-badge">0 data</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu (WIB)</th>
+            <th>IP &amp; Visitor</th>
+            <th>Unit Laptop</th>
+            <th>CPU &amp; VGA</th>
+            <th>RAM &amp; Storage</th>
+            <th>Baterai</th>
+            <th>Skor Beli &amp; AI</th>
+            <th>Sumber</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="insp-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Table 2: Live Visitor & Device Log -->
+  <section class="panel-card" id="panel-visit">
+    <div class="panel-head">
+      <div>
+        <h3 style="font-size:1rem;font-weight:800">👁️ Log Pengunjung, Device &amp; Aktivitas Terakhir</h3>
+        <div style="font-size:0.76rem;color:var(--muted)">Merekam siapa saja yang membuka web, resolusi layar, GPU WebGL perangkat mereka, dan fitur yang dipakai</div>
+      </div>
+      <span class="pill info" id="visit-count-badge">0 pengunjung</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Terakhir Aktif (WIB)</th>
+            <th>IP &amp; Negara</th>
+            <th>OS &amp; Browser</th>
+            <th>Layar &amp; GPU Perangkat</th>
+            <th>Zona Waktu / Referrer</th>
+            <th>Aktivitas Terakhir</th>
+            <th>Hits</th>
+            <th>Hapus</th>
+          </tr>
+        </thead>
+        <tbody id="visit-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div><strong>ZanCheck Admin Radar</strong> · Internal Telemetry Suite</div>
+    <a href="https://zandev.id" target="_blank" rel="noopener noreferrer" class="zandev-link">
+      <span>⚡ Crafted by Zandev</span>
+      <span style="opacity:0.75;font-weight:500">zandev.id ↗</span>
+    </a>
+  </footer>
+</div>
+
+<!-- FULL HARDWARE DETAIL MODAL -->
+<div id="detail-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <h3 style="font-size:1.15rem;font-weight:800" id="m-title">Detail Spesifikasi Laptop</h3>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:2px" id="m-sub">-</div>
+      </div>
+      <button class="btn btn-glass btn-sm" onclick="closeModal()">✕ Tutup</button>
+    </div>
+    <div class="modal-grid" id="m-body"></div>
+  </div>
+</div>
+
+<script>
+  let currentFilter = 'all';
+  let cachedData = { inspections: [], visits: [], stats: {} };
+  let refreshTimer = null;
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  async function checkSession() {
+    try {
+      const res = await fetch('/api/admin/me', { cache: 'no-store' });
+      const j = await res.json();
+      if (j && j.authenticated) {
+        showDashboard();
+      }
+    } catch {}
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('login-err');
+    const btn = document.getElementById('btn-login');
+    errEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Memverifikasi...';
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('inp-user').value.trim(),
+          password: document.getElementById('inp-pass').value
+        })
+      });
+      const j = await res.json();
+      if (res.ok && j.ok) {
+        document.getElementById('inp-pass').value = '';
+        showDashboard();
+      } else {
+        errEl.textContent = j.error || 'Login gagal!';
+      }
+    } catch {
+      errEl.textContent = 'Gagal menghubungi server telemetry.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔐 Masuk ke Radar Admin';
+    }
+  }
+
+  async function doLogout() {
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    clearInterval(refreshTimer);
+    document.getElementById('dash-view').style.display = 'none';
+    document.getElementById('login-view').style.display = 'flex';
+  }
+
+  function showDashboard() {
+    document.getElementById('login-view').style.display = 'none';
+    document.getElementById('dash-view').style.display = 'block';
+    fetchOverview();
+    toggleAutoRefresh();
+  }
+
+  function toggleAutoRefresh() {
+    clearInterval(refreshTimer);
+    if (document.getElementById('auto-refresh-chk').checked) {
+      refreshTimer = setInterval(fetchOverview, 10000);
+    }
+  }
+
+  function switchTab(mode, btn) {
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-insp').style.display = (mode === 'both' || mode === 'insp') ? 'block' : 'none';
+    document.getElementById('panel-visit').style.display = (mode === 'both' || mode === 'visit') ? 'block' : 'none';
+  }
+
+  function setFilter(flt, btn) {
+    currentFilter = flt;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    fetchOverview();
+  }
+
+  async function fetchOverview() {
+    try {
+      const res = await fetch(`/api/admin/overview?filter=${currentFilter}&t=${Date.now()}`, { cache: 'no-store' });
+      if (res.status === 401) {
+        doLogout();
+        return;
+      }
+      const data = await res.json();
+      cachedData = data;
+      const st = data.stats || {};
+      document.getElementById('server-clock').textContent = `Live Update: ${data.server_time || '-'} WIB`;
+      document.getElementById('kpi-visitors').textContent = st.unique_visitors ?? 0;
+      document.getElementById('kpi-today').textContent = `${st.today_sessions ?? 0} sesi aktif hari ini`;
+      document.getElementById('kpi-real').textContent = st.real_inspections ?? 0;
+      document.getElementById('kpi-preset').textContent = `+ ${st.preset_inspections ?? 0} klik contoh simulasi`;
+      document.getElementById('kpi-avg-score').textContent = st.avg_score != null ? `${st.avg_score}%` : '--';
+      document.getElementById('kpi-avg-bat').textContent = `Rata-rata Battery Health: ${st.avg_battery != null ? st.avg_battery + '%' : '--'}`;
+      document.getElementById('kpi-avg-ai').textContent = st.avg_ai != null ? `${st.avg_ai}/100` : '--';
+      renderTables();
+    } catch {}
+  }
+
+  function renderTables() {
+    const q = (document.getElementById('search-box').value || '').toLowerCase().trim();
+
+    // 1. Inspections
+    const insps = (cachedData.inspections || []).filter(r => {
+      if (!q) return true;
+      return [r.model, r.manufacturer, r.cpu, r.gpu, r.ram_str, r.storage_str, r.ip, r.visitor_id, r.source, r.verdict]
+        .some(v => String(v || '').toLowerCase().includes(q));
+    });
+    document.getElementById('insp-count-badge').textContent = `${insps.length} log`;
+
+    const iBody = document.getElementById('insp-tbody');
+    if (!insps.length) {
+      iBody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:26px">Belum ada data inspeksi laptop yang cocok.</td></tr>`;
+    } else {
+      iBody.innerHTML = insps.map(r => {
+        const scCls = r.score >= 86 ? 'ok' : r.score >= 70 ? 'warn' : 'bad';
+        const batTxt = r.battery_health != null ? `${r.battery_health}%${r.battery_cycles ? ' (' + r.battery_cycles + ' cyc)' : ''}` : '-';
+        const srcCls = r.is_preset ? 'sim' : 'info';
+        return `
+          <tr>
+            <td class="mono">${esc(r.created_at)}</td>
+            <td>
+              <div class="mono" style="font-weight:700">${esc(r.ip)} <span style="color:var(--cyan)">[${esc(r.country)}]</span></div>
+              <div class="mono" style="color:var(--dim);font-size:0.68rem">ID: ${esc((r.visitor_id || '-').slice(0, 12))}</div>
+            </td>
+            <td>
+              <div style="font-weight:800">${esc(r.model)}</div>
+              <div style="font-size:0.72rem;color:var(--muted)">${esc(r.manufacturer)}</div>
+            </td>
+            <td>
+              <div style="font-weight:600">${esc(r.cpu)}</div>
+              <div style="font-size:0.72rem;color:var(--muted)">${esc(r.gpu)}</div>
+            </td>
+            <td>
+              <div><strong>${esc(r.ram_str)}</strong></div>
+              <div style="font-size:0.72rem;color:var(--muted)">${esc(r.storage_str)}</div>
+            </td>
+            <td class="mono">${esc(batTxt)}</td>
+            <td>
+              <span class="pill ${scCls}">${r.score}% · ${esc(r.verdict)}</span>
+              ${r.ai_score != null ? `<div style="font-size:0.7rem;color:#d8b4fe;margin-top:4px">🤖 AI: <strong>${r.ai_score}/100</strong></div>` : ''}
+            </td>
+            <td><span class="pill ${srcCls}">${esc(r.source)}</span></td>
+            <td>
+              <div style="display:flex;gap:5px">
+                <button class="btn btn-glass btn-sm" onclick="viewDetail(${r.id})">🔍 Detail</button>
+                <button class="btn btn-danger btn-sm" title="Hapus baris" onclick="deleteRow('inspection', ${r.id})">✕</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 2. Visits
+    const visits = (cachedData.visits || []).filter(v => {
+      if (!q) return true;
+      return [v.ip, v.country, v.os_browser, v.user_agent, v.screen, v.web_gpu, v.last_action, v.visitor_id, v.referrer]
+        .some(x => String(x || '').toLowerCase().includes(q));
+    });
+    document.getElementById('visit-count-badge').textContent = `${visits.length} sesi`;
+
+    const vBody = document.getElementById('visit-tbody');
+    if (!visits.length) {
+      vBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px">Belum ada log pengunjung yang masuk.</td></tr>`;
+    } else {
+      vBody.innerHTML = visits.map(v => `
+        <tr>
+          <td>
+            <div class="mono" style="font-weight:700">${esc(v.updated_at)}</div>
+            <div class="mono" style="font-size:0.68rem;color:var(--dim)">Awal: ${esc(v.created_at.split(' ')[1] || v.created_at)}</div>
+          </td>
+          <td>
+            <div class="mono" style="font-weight:700">${esc(v.ip)} <span style="color:var(--cyan)">[${esc(v.country)}]</span></div>
+            <div class="mono" style="font-size:0.68rem;color:var(--dim)">ID: ${esc((v.visitor_id || '-').slice(0, 12))}</div>
+          </td>
+          <td>
+            <div style="font-weight:700">${esc(v.os_browser)}</div>
+            <div style="font-size:0.69rem;color:var(--muted);max-width:240px;word-break:break-word">${esc(v.user_agent)}</div>
+          </td>
+          <td>
+            <div><strong>${esc(v.screen || '-')}</strong></div>
+            <div style="font-size:0.72rem;color:#f9a8d4">${esc(v.web_gpu || '-')}</div>
+          </td>
+          <td>
+            <div style="font-size:0.75rem">${esc(v.tz_lang || '-')}</div>
+            <div style="font-size:0.7rem;color:var(--dim)">${esc(v.referrer || 'Direct')}</div>
+          </td>
+          <td><span class="pill ok">${esc(v.last_action || 'Buka Web')}</span></td>
+          <td class="mono" style="font-weight:700">${v.hit_count || 1}x</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteRow('visit', ${v.id})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  async function viewDetail(id) {
+    try {
+      const res = await fetch(`/api/admin/inspection/${id}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const row = await res.json();
+      const d = row.parsed_json || {};
+      document.getElementById('m-title').textContent = `${d.model || row.model} — Skor ${row.score}% (${row.verdict})`;
+      document.getElementById('m-sub').textContent = `Waktu: ${row.created_at} WIB · IP: ${row.ip} [${row.country}] · Sumber: ${row.source}`;
+
+      const gpus = Array.isArray(d.gpus) && d.gpus.length
+        ? d.gpus.map(g => `• <strong>${esc(g.name)}</strong> (${esc(g.kind || 'GPU')}) — ${g.vram_mb ? g.vram_mb + ' MB' : (g.vram_gb || '-') + ' GB'} VRAM [Drv: ${esc(g.driver || '-')}]`).join('<br>')
+        : esc(d.gpu || '-');
+
+      const rams = Array.isArray(d.ram_modules) && d.ram_modules.length
+        ? d.ram_modules.map(m => `• <strong>${esc(m.slot)}:</strong> ${esc(m.size_gb)} GB ${esc(m.type || '')}-${esc(m.speed || '')} · ${esc(m.brand || 'OEM')} (<code>${esc(m.part || '-')}</code>)`).join('<br>')
+        : '';
+
+      const disks = Array.isArray(d.disks) && d.disks.length
+        ? d.disks.map(dk => `• <strong>${esc(dk.model)}</strong> — ${esc(dk.interface || dk.type)} · ${esc(dk.size_label || (dk.size_gb + 'GB'))} [SMART: <strong>${esc(dk.health || 'Healthy')}</strong>]`).join('<br>')
+        : esc(row.storage_str || '-');
+
+      const disp = d.display || {};
+
+      document.getElementById('m-body').innerHTML = `
+        <div class="m-card">
+          <h4>💻 Identitas, Motherboard &amp; OS</h4>
+          Merk: <strong>${esc(d.manufacturer || '-')}</strong><br>
+          Model: <strong>${esc(d.model || '-')}</strong><br>
+          Serial Number: <code>${esc(d.serial || '-')}</code><br>
+          Motherboard: ${esc(d.motherboard || '-')}<br>
+          BIOS: ${esc(d.bios || '-')}<br>
+          OS: ${esc([d.os, d.os_arch].filter(Boolean).join(' · ') || '-')}
+        </div>
+        <div class="m-card">
+          <h4>🧠 CPU &amp; Panel Layar</h4>
+          CPU: <strong>${esc(d.cpu || '-')}</strong><br>
+          Core/Thread: ${esc(d.cpu_cores || '-')} Core / ${esc(d.cpu_threads || '-')} Thread ${d.cpu_max_ghz ? '(' + d.cpu_max_ghz + ' GHz)' : ''}<br>
+          Layar: ${esc([disp.size_inch ? disp.size_inch + '"' : null, disp.resolution, disp.refresh_hz ? disp.refresh_hz + 'Hz' : null].filter(Boolean).join(' · ') || '-')}<br>
+          Panel: ${esc([disp.panel_brand, disp.panel_id].filter(Boolean).join(' · ') || '-')}
+        </div>
+        <div class="m-card">
+          <h4>🎮 Kartu Grafis / VGA</h4>
+          ${gpus}
+        </div>
+        <div class="m-card">
+          <h4>🔋 Detail Baterai</h4>
+          Model: <strong>${esc(d.battery_model || '-')}</strong> (${esc(d.battery_manufacturer || '-')} · ${esc(d.battery_chemistry || '-')})<br>
+          Health: <strong>${d.battery_health != null ? d.battery_health + '%' : '-'}</strong> (Wear: ${d.battery_wear_pct != null ? d.battery_wear_pct + '%' : '-'})<br>
+          Kapasitas: ${esc(d.battery_full_wh || '-')} Wh / ${esc(d.battery_design_wh || '-')} Wh · Cycle: <strong>${esc(d.battery_cycles ?? '-')}</strong><br>
+          Status Saat Cek: ${d.battery_charge_pct != null ? d.battery_charge_pct + '% · ' : ''}${esc(d.battery_charging_str || '-')}
+        </div>
+        <div class="m-card">
+          <h4>🧬 Memori RAM (${esc(d.ram_gb || '-')} GB ${esc(d.ram_type || '')})</h4>
+          Mode: ${esc([d.ram_channel, d.ram_form_factor, d.ram_speed ? d.ram_speed + ' MT/s' : null].filter(Boolean).join(' · '))}<br>
+          ${rams}
+        </div>
+        <div class="m-card">
+          <h4>💾 Storage, Jaringan &amp; Periferal</h4>
+          ${disks}<br>
+          Wi-Fi: ${esc(d.wifi_name || (d.wifi ? 'OK' : 'Error'))} · Cam: ${esc(d.webcam_name || '-')}<br>
+          Skor AI Lokal: <strong>${row.ai_score != null ? row.ai_score + '/100 (' + esc(row.ai_label) + ')' : '-'}</strong>
+        </div>
+      `;
+      document.getElementById('detail-modal').style.display = 'flex';
+    } catch {}
+  }
+
+  function closeModal() {
+    document.getElementById('detail-modal').style.display = 'none';
+  }
+
+  async function deleteRow(type, id) {
+    await fetch('/api/admin/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, id })
+    });
+    fetchOverview();
+  }
+
+  async function clearPresets() {
+    if (!confirm('Hapus semua log tombol Contoh Simulasi dan sisakan hasil scan asli saja?')) return;
+    await fetch('/api/admin/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'clear_presets' })
+    });
+    fetchOverview();
+  }
+
+  function exportCsv() {
+    const rows = cachedData.inspections || [];
+    const header = ['ID','Waktu_WIB','IP','Negara','Sumber','Model','Merk','CPU','VGA','RAM','Storage','Battery_Health','Cycle','Skor_Beli','Verdict','Skor_AI'];
+    const csv = [
+      header.join(','),
+      ...rows.map(r => [
+        r.id, r.created_at, r.ip, r.country, r.source, r.model, r.manufacturer,
+        r.cpu, r.gpu, r.ram_str, r.storage_str, r.battery_health ?? '', r.battery_cycles ?? '',
+        r.score, r.verdict, r.ai_score ?? ''
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    ].join('\r\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `zancheck-history-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  checkSession();
+</script>
+</body>
+</html>

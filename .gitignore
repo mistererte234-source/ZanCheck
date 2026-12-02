@@ -1,4 +1,8 @@
-# Generated local hardware reports (prevent leaking device serial numbers)
+# Generated local hardware reports and local telemetry DB
 zancheck-report.json
+data/
+*.db
+*.db-wal
+*.db-shm
 .DS_Store
 Thumbs.db
