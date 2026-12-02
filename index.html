@@ -799,6 +799,14 @@
     padding: 14px;
     overflow-x: auto;
   }
+  #keyboard-section:fullscreen {
+    background: var(--bg);
+    padding: 36px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto;
+  }
   .kb-rows {
     min-width: 720px;
     display: flex;
@@ -1316,6 +1324,7 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-glass btn-sm" id="kb-fs-btn" onclick="toggleKeyboardFullscreenLock()" title="Kunci total termasuk F11, Esc & shortcut sistem">🔒 Mode Kunci Fullscreen</button>
           <button class="btn btn-glass btn-sm" onclick="resetKeyboard()">Reset Tombol</button>
           <div class="verdict-toggle" data-test="keyboard">
             <button onclick="setModuleState('keyboard','ok',this)">Semua Normal</button>
@@ -1333,7 +1342,7 @@
           <div class="kb-pill">Chattering: <strong id="kb-chatter" style="color:var(--green)">Aman (0)</strong></div>
         </div>
         <label style="font-size:0.78rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
-          <input type="checkbox" id="kb-lock" checked style="accent-color:#ff2e93"> Kunci scroll halaman saat ngetes tombol
+          <input type="checkbox" id="kb-lock" checked style="accent-color:#ff2e93"> Blokir shortcut browser (F1–F12, Alt, Tab, Spasi)
         </label>
       </div>
 
@@ -2420,6 +2429,67 @@
     chEl.style.color = 'var(--green)';
   }
 
+  async function toggleKeyboardFullscreenLock() {
+    const sec = document.getElementById('keyboard-section');
+    if (document.fullscreenElement === sec) {
+      if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+      await document.exitFullscreen().catch(() => {});
+      return;
+    }
+    try {
+      await sec.requestFullscreen();
+      if (navigator.keyboard && navigator.keyboard.lock) {
+        await navigator.keyboard.lock().catch(() => {});
+      }
+      showToast('🔒 Kunci Total aktif! Tahan ESC 2 detik kalau mau keluar.');
+    } catch {
+      showToast('Gagal masuk mode Fullscreen');
+    }
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    const kbBtn = document.getElementById('kb-fs-btn');
+    const sec = document.getElementById('keyboard-section');
+    if (document.fullscreenElement === sec) {
+      if (kbBtn) kbBtn.textContent = '🔓 Keluar Fullscreen';
+    } else {
+      if (kbBtn) kbBtn.textContent = '🔒 Mode Kunci Fullscreen';
+      if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+    }
+  });
+
+  // Block legacy Windows/IE/Chromium F1 help event
+  window.addEventListener('help', e => {
+    if (document.getElementById('kb-lock').checked) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, { capture: true });
+
+  function shouldBlockBrowserKey(e) {
+    if (!document.getElementById('kb-lock').checked) return false;
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName)) return false;
+    // Allow Ctrl+Shift+R so user can still hard refresh if not in fullscreen
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyR' && !document.fullscreenElement) return false;
+
+    // Block F1-F12 (stops F1 Chrome Help, F3 Find, F5 Reload, F6 URL bar, F7 Caret, F10 Menu, F11/F12)
+    if (/^F([1-9]|1[0-2])$/.test(e.code)) return true;
+
+    // Block navigation, menu focus & quick-find hijackers
+    if ([
+      'Space', 'Tab', 'Backspace', 'ContextMenu',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'PageUp', 'PageDown', 'Home', 'End',
+      'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight',
+      'Slash', 'Quote'
+    ].includes(e.code)) return true;
+
+    // Block Ctrl/Cmd + key combos (Ctrl+P print, Ctrl+S save, Ctrl+F find, Ctrl+R reload, Ctrl+D bookmark, etc.)
+    if (e.ctrlKey || e.metaKey || e.altKey) return true;
+
+    return false;
+  }
+
   window.addEventListener('keydown', e => {
     // Handle Dead Pixel Overlay shortcuts first
     const dpOpen = document.getElementById('deadpixel-overlay').style.display === 'flex';
@@ -2430,11 +2500,9 @@
       return;
     }
 
-    // Prevent scroll on Space/Arrows when keyboard test lock is checked and not typing in an input
-    if (document.getElementById('kb-lock').checked && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
-        e.preventDefault();
-      }
+    if (shouldBlockBrowserKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
     }
 
     const code = e.code;
@@ -2464,15 +2532,19 @@
       testedKeys.add(code);
       document.getElementById('kb-count').textContent = testedKeys.size;
     }
-  });
+  }, { capture: true });
 
   window.addEventListener('keyup', e => {
+    if (shouldBlockBrowserKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const code = e.code;
     heldKeys.delete(code);
     lastKeyUpTime[code] = performance.now();
     const el = document.getElementById(`kc-${code}`);
     if (el) el.classList.remove('active');
-  });
+  }, { capture: true });
 
   window.addEventListener('blur', () => {
     heldKeys.clear();
