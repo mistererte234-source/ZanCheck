@@ -1160,6 +1160,42 @@
     transition: width 0.5s var(--ease);
   }
 
+  /* Local AI Readiness Section */
+  .ai-hero {
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 18px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 720px) { .ai-hero { grid-template-columns: 1fr; text-align: center; } }
+  .ai-ring { position: relative; width: 170px; height: 170px; margin: 0 auto; }
+  .ai-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ai-ring .ring-fg { stroke: url(#aiGrad); }
+  .ai-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .ai-stat { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 13px; padding: 10px 12px; }
+  .ai-stat .k { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+  .ai-stat .v { font-size: 0.9rem; font-weight: 800; margin-top: 3px; }
+  .ai-stat .s { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .ai-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+  .ai-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .ai-table th {
+    text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); padding: 10px 12px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+  }
+  .ai-table td { padding: 10px 12px; font-size: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+  .ai-table tr:last-child td { border-bottom: none; }
+  .ai-table tr.ai-best td { background: rgba(52, 211, 153, 0.07); }
+  .ai-model-name { font-weight: 800; }
+  .ai-model-use { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .ai-note { margin-top: 14px; font-size: 0.76rem; color: var(--muted); line-height: 1.55; }
+  .ai-tier-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .ai-tier-chip {
+    font-size: 0.7rem; font-weight: 700; padding: 5px 10px; border-radius: 99px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted);
+  }
+  .ai-tier-chip.on { background: rgba(168,85,247,0.2); border-color: rgba(168,85,247,0.5); color: #d8b4fe; }
+
   /* Dedicated A4 Print Certificate (Hidden on screen, crisp on Print/Save as PDF) */
   #print-report { display: none; }
   @page { size: A4 portrait; margin: 11mm 12mm; }
@@ -1302,6 +1338,7 @@
     <a href="#cam-section" class="nav-chip"><span class="chip-state" id="chip-cam"></span>5. Kamera &amp; Mic</a>
     <a href="#trackpad-section" class="nav-chip"><span class="chip-state" id="chip-trackpad"></span>6. Trackpad &amp; Klik</a>
     <a href="#cod-section" class="nav-chip"><span class="chip-state" id="chip-cod"></span>7. Fisik &amp; Port COD</a>
+    <a href="#ai-section" class="nav-chip"><span class="chip-state" id="chip-ai"></span>8. Skor AI Lokal</a>
   </nav>
 
   <!-- Hero: Hardware Agent + Live Score Verdict -->
@@ -1432,6 +1469,62 @@
     </div>
 
     <div class="spec-sections-grid" id="full-specs-grid"></div>
+  </section>
+
+  <!-- LOCAL AI READINESS SCORE -->
+  <section class="card spec-sheet-card" id="ai-section" style="display:none">
+    <div class="spec-toolbar">
+      <div class="card-title">
+        <div class="icon-box">🤖</div>
+        <div>
+          <h2>Skor Mesin AI Lokal (Offline LLM, Gambar &amp; Video)</h2>
+          <div class="card-desc">Model AI apa aja yang sanggup jalan di laptop ini — dihitung dari VRAM, RAM, bandwidth memori &amp; jenis GPU (acuan model &amp; tier VRAM dari panduan @Akasheth_)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-hero">
+      <div class="ai-ring">
+        <svg viewBox="0 0 160 160">
+          <defs>
+            <linearGradient id="aiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#ff2e93"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="80" cy="80" r="70"></circle>
+          <circle class="ring-fg" id="ai-ring-fg" cx="80" cy="80" r="70"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num" id="ai-score-num">--</div>
+          <div class="ring-label">Skor AI</div>
+        </div>
+      </div>
+      <div>
+        <div class="verdict-badge" id="ai-badge" style="background:rgba(168,85,247,0.18);color:#d8b4fe">-</div>
+        <div style="font-size:0.84rem;color:var(--text);margin:4px 0 12px" id="ai-summary">-</div>
+        <div class="ai-stats" id="ai-stats"></div>
+        <div class="ai-tier-row" id="ai-tier-row"></div>
+      </div>
+    </div>
+
+    <div class="ai-table-wrap">
+      <table class="ai-table">
+        <thead>
+          <tr>
+            <th>Model AI</th>
+            <th>Butuh Memori (Q4)</th>
+            <th>Mode Jalan</th>
+            <th>Estimasi Kecepatan</th>
+            <th>Quant Saran</th>
+          </tr>
+        </thead>
+        <tbody id="ai-table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="ai-note" id="ai-note"></div>
   </section>
 
   <!-- Interactive Browser Tests -->
@@ -2050,8 +2143,201 @@
     document.getElementById('specs-loaded-name').textContent = parsed.model || 'Laptop';
     stopLiveAutoSync();
     renderSpecs(parsed);
+    renderLocalAi(parsed);
     recalculateAll();
     if (toastMsg) showToast(toastMsg);
+  }
+
+  /* ======================== LOCAL AI READINESS ENGINE ======================== */
+  // Acuan daftar model & tier VRAM: panduan local AI @Akasheth_ (X, Des 2026). Ukuran = estimasi file Q4_K_M + overhead konteks ~4K.
+  const AI_MODELS = [
+    { name: 'Gemma 4 E4B Abliterated',        use: 'Low-end GPU / laptop tipis',    q4: 3.5, active: 3.5, kind: 'llm' },
+    { name: 'Qwen3-VL-8B Abliterated',        use: 'Vision (baca gambar & dokumen)', q4: 6.0, active: 6.0, kind: 'llm' },
+    { name: 'Gemma 4 12B Abliterated',        use: 'Mid-range GPU, harian',         q4: 8.0, active: 8.0, kind: 'llm' },
+    { name: 'GPT-OSS-20B Abliterated',        use: 'Reasoning tajam (MoE)',         q4: 13.0, active: 3.6, kind: 'llm' },
+    { name: 'Gemma 4 26B-A4B Abliterated',    use: 'Speed — paling ngebut (MoE 4B)', q4: 16.0, active: 4.0, kind: 'llm' },
+    { name: 'Qwen3.8-27B Abliterated',        use: 'General use terbaik',           q4: 17.0, active: 27.0, kind: 'llm' },
+    { name: 'Qwen3.8-27B Coder390 Abliterated', use: 'Coding & software dev',       q4: 17.0, active: 27.0, kind: 'llm' },
+    { name: 'Qwen3.6-35B-A3B Abliterated',    use: 'AI Agents (MoE 3B aktif)',      q4: 21.0, active: 3.0, kind: 'llm' },
+    { name: 'Hermes 4.3-36B',                 use: 'Writing & chat natural',        q4: 22.0, active: 36.0, kind: 'llm' },
+    { name: 'FLUX.1-dev',                     use: 'Generate gambar AI lokal',      q4: 12.0, min: 6,  kind: 'img' },
+    { name: 'Wan 2.2',                        use: 'Generate video AI lokal',       q4: 16.0, min: 8,  kind: 'vid' }
+  ];
+  const AI_TIERS = [
+    { vram: 4,  range: '1B–4B' },  { vram: 8,  range: '4B–8B' },  { vram: 12, range: '8B–14B' },
+    { vram: 16, range: '14B–22B' }, { vram: 24, range: '27B–35B' }, { vram: 48, range: '40B–70B' }
+  ];
+
+  function estimateGpuBandwidth(name) {
+    const n = (name || '').toUpperCase();
+    if (/RTX\s?50\d0|RTX\s?4090/.test(n)) return 700;
+    if (/RTX\s?40\d0/.test(n)) return 300;
+    if (/RTX\s?30\d0/.test(n)) return 320;
+    if (/RTX\s?20\d0|GTX\s?16\d0/.test(n)) return 220;
+    if (/GTX\s?10\d0/.test(n)) return 150;
+    if (/RADEON RX\s?[67]\d{3}/.test(n)) return 280;
+    if (/ARC A/.test(n)) return 220;
+    if (/MX\s?\d{3}|GT\s?\d{3,4}/.test(n)) return 40;
+    return 120;
+  }
+
+  function estimateAppleBandwidth(cpu) {
+    const c = (cpu || '').toUpperCase();
+    if (/ULTRA/.test(c)) return 800;
+    if (/MAX/.test(c)) return 400;
+    if (/PRO/.test(c)) return 200;
+    if (/M4/.test(c)) return 120;
+    return 100;
+  }
+
+  function computeLocalAi(d) {
+    const isApple = /APPLE/i.test(d.manufacturer || '') || /Apple M\d/i.test(d.cpu || '');
+    const ramGb = Number(d.ram_gb) || 8;
+    const gpus = Array.isArray(d.gpus) ? d.gpus : [];
+    const ded = gpus.filter(g => /Dedicated|Discrete/i.test(g.kind || '')).sort((a, b) => (b.vram_gb || 0) - (a.vram_gb || 0))[0];
+    const vram = ded ? (Number(ded.vram_gb) || 0) : 0;
+
+    const channels = /Dual/i.test(d.ram_channel || '') ? 2 : 1;
+    const cpuBw = isApple ? estimateAppleBandwidth(d.cpu) : Math.max(10, ((Number(d.ram_speed) || 2400) * 8 * channels) / 1000);
+    const gpuBw = isApple ? cpuBw : (ded ? estimateGpuBandwidth(ded.name) : 0);
+
+    // Memori yang realistis bisa dipakai AI (sisain buat OS & aplikasi)
+    const unifiedUsable = isApple ? Math.max(0, ramGb * 0.68) : 0;
+    const vramUsable = isApple ? unifiedUsable : vram * 0.9;
+    const ramUsable = isApple ? 0 : Math.max(0, ramGb - 6);
+
+    const mode = isApple ? 'Apple Unified Memory (Metal)' : (vram >= 4 ? 'GPU Dedicated + RAM Offload' : (vram > 0 ? 'Hybrid (VRAM kecil) + CPU' : 'CPU Only (RAM)'));
+
+    let weightSum = 0;
+    const maxWeight = AI_MODELS.length;
+    const rows = AI_MODELS.map(m => {
+      let status, statusCls, tps = null, quant = 'Q4_K_M', speedLbl, w = 0;
+
+      if (m.kind !== 'llm') {
+        if (isApple && unifiedUsable >= m.q4) { status = 'Jalan (Metal)'; statusCls = 'warn'; speedLbl = m.kind === 'img' ? '~1–3 mnt / gambar' : 'Sangat lambat'; w = 0.5; quant = 'GGUF Q4/Q8'; }
+        else if (vramUsable >= m.q4) { status = 'GPU Penuh'; statusCls = 'ok'; speedLbl = m.kind === 'img' ? '~10–40 dtk / gambar' : 'Beberapa menit / klip'; w = 1; quant = 'FP8 / Q8'; }
+        else if (vram >= m.min && ramGb >= 16) { status = 'GPU + Offload RAM'; statusCls = 'warn'; speedLbl = m.kind === 'img' ? '~1–4 mnt / gambar' : 'Lama (versi 5B)'; w = 0.45; quant = 'GGUF Q4'; }
+        else { status = 'Tidak Disarankan'; statusCls = 'bad'; speedLbl = 'Butuh GPU ≥ ' + m.min + ' GB VRAM'; w = 0; quant = '-'; }
+        weightSum += w;
+        return { ...m, status, statusCls, speedLbl, quant, w };
+      }
+
+      const need = m.q4;
+      const pool = isApple ? unifiedUsable : vramUsable + ramUsable;
+      if (need <= vramUsable) {
+        status = isApple ? 'Unified Memory Penuh' : 'GPU Penuh';
+        statusCls = 'ok';
+        tps = (gpuBw * 0.6) / m.active;
+        const head = vramUsable / need;
+        quant = head >= 1.9 ? 'Q8_0' : head >= 1.2 ? 'Q5_K_M' : 'Q4_K_M';
+      } else if (need <= pool) {
+        const gpuPart = Math.min(vramUsable, need);
+        const fracGpu = gpuPart / need;
+        const act = m.active;
+        const t = (fracGpu * act) / Math.max(gpuBw, 1) + ((1 - fracGpu) * act) / cpuBw;
+        tps = gpuBw > 0 ? 0.6 / t : (cpuBw * 0.6) / act;
+        status = vramUsable > 0 ? 'Hybrid GPU + RAM' : 'CPU Only (RAM)';
+        statusCls = 'warn';
+        quant = pool / need >= 1.25 ? 'Q4_K_M' : 'Q3_K_M';
+      } else if (need * 0.65 <= pool) {
+        tps = (Math.max(cpuBw, gpuBw * 0.3) * 0.6) / (m.active * 0.65);
+        status = 'Muat dgn Q2_K';
+        statusCls = 'warn';
+        quant = 'Q2_K';
+      } else {
+        status = 'Tidak Muat';
+        statusCls = 'bad';
+        quant = '-';
+      }
+
+      if (tps != null) {
+        tps = Math.max(0.3, Math.min(tps, 150));
+        speedLbl = tps >= 20 ? `⚡ Cepat ~${Math.round(tps)} tok/s` : tps >= 8 ? `✅ Enak ~${Math.round(tps)} tok/s` : tps >= 3 ? `🐢 Lumayan ~${tps.toFixed(1)} tok/s` : `🐌 Lambat ~${tps.toFixed(1)} tok/s`;
+        w = tps >= 20 ? 1 : tps >= 8 ? 0.8 : tps >= 3 ? 0.5 : 0.2;
+        if (statusCls === 'ok') w = Math.max(w, 0.85);
+      } else {
+        speedLbl = `Butuh ±${need} GB`;
+      }
+      weightSum += w;
+      return { ...m, status, statusCls, tps, speedLbl, quant, w };
+    });
+
+    const score = Math.round((weightSum / maxWeight) * 100);
+    const label = score >= 80 ? 'AI WORKSTATION' : score >= 60 ? 'AI KREATOR' : score >= 40 ? 'AI MENENGAH' : score >= 20 ? 'AI RINGAN (CPU)' : 'BELUM COCOK AI LOKAL';
+
+    const tierBase = isApple ? unifiedUsable : vram;
+    const tier = [...AI_TIERS].reverse().find(t => tierBase >= t.vram * 0.95) || null;
+
+    const llmRows = rows.filter(r => r.kind === 'llm' && r.tps != null);
+    const best = llmRows.filter(r => r.tps >= 5).sort((a, b) => b.q4 - a.q4)[0] || llmRows.sort((a, b) => b.tps - a.tps)[0] || null;
+    const fastest = llmRows.slice().sort((a, b) => b.tps - a.tps)[0] || null;
+
+    return { isApple, ramGb, vram, dedName: ded ? ded.name : null, cpuBw, gpuBw, unifiedUsable, mode, rows, score, label, tier, best, fastest };
+  }
+
+  function renderLocalAi(d) {
+    const sec = document.getElementById('ai-section');
+    if (!d) { sec.style.display = 'none'; return; }
+    const ai = computeLocalAi(d);
+    appState.aiResult = ai;
+    sec.style.display = 'block';
+
+    document.getElementById('ai-score-num').textContent = ai.score;
+    document.getElementById('ai-ring-fg').style.strokeDashoffset = 440 - (ai.score / 100) * 440;
+    const badge = document.getElementById('ai-badge');
+    badge.textContent = ai.label;
+    const col = ai.score >= 60 ? 'var(--green)' : ai.score >= 35 ? 'var(--amber)' : 'var(--red)';
+    badge.style.color = col;
+    document.getElementById('chip-ai').className = 'chip-state ' + (ai.score >= 60 ? 'ok' : ai.score >= 35 ? 'warn' : 'bad');
+
+    document.getElementById('ai-summary').innerHTML = ai.best
+      ? `Rekomendasi utama: <strong>${escHtml(ai.best.name)}</strong> (${escHtml(ai.best.use)}) — ${escHtml(ai.best.speedLbl)} via <strong>${escHtml(ai.best.status)}</strong>.`
+      : 'Laptop ini belum sanggup jalanin LLM lokal dengan nyaman.';
+
+    const memStr = ai.isApple
+      ? `${ai.ramGb} GB Unified (±${ai.unifiedUsable.toFixed(0)} GB buat AI)`
+      : `${ai.vram ? ai.vram + ' GB VRAM' : 'Tanpa VRAM dedicated'} + ${ai.ramGb} GB RAM`;
+    document.getElementById('ai-stats').innerHTML = [
+      { k: 'Mode Akselerasi', v: ai.mode, s: ai.dedName || (ai.isApple ? 'Apple GPU (Metal)' : 'Pakai CPU') },
+      { k: 'Memori untuk AI', v: memStr, s: ai.tier ? `Tier ${ai.tier.vram}GB → model ${ai.tier.range}` : 'Di bawah tier 4GB VRAM' },
+      { k: 'Bandwidth Memori', v: `GPU ~${Math.round(ai.gpuBw)} GB/s`, s: `RAM ~${Math.round(ai.cpuBw)} GB/s (penentu tok/s)` },
+      { k: 'Model Paling Ngebut', v: ai.fastest ? ai.fastest.name : '-', s: ai.fastest ? ai.fastest.speedLbl : '-' }
+    ].map(x => `<div class="ai-stat"><div class="k">${escHtml(x.k)}</div><div class="v">${escHtml(x.v)}</div><div class="s">${escHtml(x.s)}</div></div>`).join('');
+
+    document.getElementById('ai-tier-row').innerHTML = AI_TIERS.map(t =>
+      `<span class="ai-tier-chip ${ai.tier && ai.tier.vram === t.vram ? 'on' : ''}">${t.vram}GB VRAM → ${t.range}</span>`
+    ).join('');
+
+    document.getElementById('ai-table-body').innerHTML = ai.rows.map(r => `
+      <tr class="${ai.best && ai.best.name === r.name ? 'ai-best' : ''}">
+        <td><div class="ai-model-name">${escHtml(r.name)}${ai.best && ai.best.name === r.name ? ' ⭐' : ''}</div><div class="ai-model-use">${escHtml(r.use)}</div></td>
+        <td>±${r.q4} GB</td>
+        <td><span class="mini-badge ${r.statusCls}">${escHtml(r.status)}</span></td>
+        <td>${escHtml(r.speedLbl)}</td>
+        <td><code>${escHtml(r.quant)}</code></td>
+      </tr>
+    `).join('');
+
+    const tips = [];
+    if (!ai.isApple && ai.vram > 0 && ai.vram < 4) tips.push(`VGA ${escHtml(ai.dedName)} cuma ${ai.vram} GB, jadi model besar dominan jalan di RAM — model <strong>MoE</strong> (GPT-OSS-20B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B) jauh lebih ngebut dibanding model dense seukuran.`);
+    if (!ai.isApple && ai.ramGb < 16) tips.push('RAM di bawah 16 GB bikin model 12B ke atas susah jalan. Upgrade RAM = upgrade AI paling murah.');
+    if (!ai.isApple && /Single/i.test(d.ram_channel || '')) tips.push('RAM masih <strong>Single Channel</strong> — pasang keping kedua biar bandwidth (dan tok/s) naik hampir 2×.');
+    tips.push('Mulai dari <code>Q4_K_M</code> kalau ragu; <code>Q2_K</code> buat memori mepet, <code>Q5_K_M</code>/<code>Q8_0</code> kalau memori lega. Panjang konteks juga makan memori.');
+    tips.push('Aplikasi runner: <strong>LM Studio</strong> (GUI tanpa terminal), <strong>Ollama</strong> + <strong>Open WebUI</strong> (rasa ChatGPT), <strong>llama.cpp</strong>, dan <strong>ComfyUI</strong> buat FLUX.1-dev / Wan 2.2. Sumber model GGUF: HuggingFace <code>huihui-ai</code>, <code>NousResearch</code>, <code>unsloth</code>.');
+    tips.push('<em>Estimasi kasar berbasis bandwidth memori; hasil nyata tergantung driver, konteks & suhu.</em>');
+    document.getElementById('ai-note').innerHTML = tips.map(t => `• ${t}`).join('<br>');
+  }
+
+  function aiTextLines() {
+    const ai = appState.aiResult;
+    if (!ai) return [];
+    const ok = ai.rows.filter(r => r.statusCls !== 'bad');
+    return [
+      `*SKOR AI LOKAL:* *${ai.score}/100 — ${ai.label}*`,
+      `• Mode: ${ai.mode}${ai.tier ? ` · Tier ${ai.tier.vram}GB (${ai.tier.range})` : ''}`,
+      ai.best ? `• Rekomendasi: ${ai.best.name} (${ai.best.use}) — ${ai.best.speedLbl}` : null,
+      `• Bisa jalan: ${ok.map(r => `${r.name}${r.tps ? ` (~${r.tps >= 10 ? Math.round(r.tps) : r.tps.toFixed(1)} tok/s)` : ''}`).join(', ') || '-'}`
+    ].filter(Boolean);
   }
 
   function loadPreset(key) {
@@ -2063,6 +2349,9 @@
     document.getElementById('clear-agent-btn').style.display = 'none';
     document.getElementById('specs-mini-banner').style.display = 'none';
     document.getElementById('full-specs-section').style.display = 'none';
+    appState.aiResult = null;
+    renderLocalAi(null);
+    document.getElementById('chip-ai').className = 'chip-state';
     document.getElementById('agent-file').value = '';
     document.getElementById('chip-agent').className = 'chip-state';
     recalculateAll();
@@ -2682,6 +2971,11 @@
       );
     }
 
+    const aiLines = aiTextLines();
+    if (aiLines.length) {
+      lines.push(`━━━━━━━━━━━━━━━━━━━━━━`, ...aiLines);
+    }
+
     lines.push(
       `━━━━━━━━━━━━━━━━━━━━━━`,
       `*SKOR KELAYAKAN:* *${c.score}% — ${c.verdict}*`
@@ -2725,6 +3019,9 @@
       `- Baterai: Health ${d.battery_health != null ? d.battery_health + '%' : '-'} (${d.battery_full_wh || '-'} / ${d.battery_design_wh || '-'} Wh${d.battery_cycles != null ? `, Cycle ${d.battery_cycles}` : ''}, Tipe ${d.battery_chemistry || 'Li-Ion'})`,
       `- Konektivitas: ${d.wifi_name || 'Wi-Fi'}, Bluetooth, ${d.webcam_name || 'Webcam'}, ${d.audio_name || 'Audio'}`,
       `- OS: ${d.os || '-'}`,
+      ...(appState.aiResult ? [
+        `- Kesiapan AI Lokal (Ollama / LM Studio): Skor ${appState.aiResult.score}/100 (${appState.aiResult.label})${appState.aiResult.best ? ` — Kuat jalanin ${appState.aiResult.best.name}` : ''}`
+      ] : []),
       `- Serial Number: ${formatSerial(d.serial)}`,
       ``,
       `Hasil Cek ZanCheck (https://zancheck.zandev.id)`
@@ -2836,6 +3133,18 @@
           </table>
         </div>
       </div>
+
+      ${appState.aiResult ? `
+      <div class="pr-box" style="margin-bottom:8px">
+        <h3>Kesiapan Mesin AI Lokal — Skor: ${appState.aiResult.score}/100 (${escHtml(appState.aiResult.label)})</h3>
+        <div style="font-size:9.8px;color:#0f172a;margin-bottom:4px">
+          <strong>Mode Akselerasi:</strong> ${escHtml(appState.aiResult.mode)}${appState.aiResult.tier ? ` · Tier ${appState.aiResult.tier.vram}GB VRAM (${appState.aiResult.tier.range})` : ''}
+          ${appState.aiResult.best ? ` · <strong>Rekomendasi Utama:</strong> ${escHtml(appState.aiResult.best.name)} (${escHtml(appState.aiResult.best.speedLbl)}, ${escHtml(appState.aiResult.best.quant)})` : ''}
+        </div>
+        <div style="font-size:9.4px;color:#334155">
+          <strong>Model Sanggup Jalan:</strong> ${appState.aiResult.rows.filter(r => r.statusCls !== 'bad').map(r => `${escHtml(r.name)} [${escHtml(r.quant)} · ${escHtml(r.speedLbl.replace(/^[^\w~]+/, ''))}]`).join(' · ') || 'Hanya model ringan CPU (<4B)'}
+        </div>
+      </div>` : ''}
 
       <div class="pr-box" style="margin-bottom:8px">
         <h3>Ringkasan Catatan Inspeksi &amp; Estimasi Sparepart</h3>
