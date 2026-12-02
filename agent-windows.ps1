@@ -1,22 +1,8 @@
-# ZanCheck Turbo Hardware Agent v4.0 - Windows (Sub-3s Parallel Engine + 1-Click Protocol)
-param([string]$ProtocolUri = '')
+# ZanCheck Turbo Hardware Agent v5.0 - Windows (Sub-3s Parallel Engine)
+param([switch]$SilentMode)
 $ErrorActionPreference = 'SilentlyContinue'
 
-# Extract Session ID if launched via 1-Click browser protocol: zancheck://scan/<SID>
-if ($ProtocolUri -match 'zancheck://(?:scan/)?([A-Za-z0-9_-]{3,24})') {
-    $ZanSessionId = $matches[1].ToUpper()
-    $ZanSyncUrl   = "https://zancheck.zandev.id/api/sync/$ZanSessionId"
-}
-
-# 0. Instant Ping (~50ms) so the browser UI immediately knows the scanner is actively running!
-if ($ZanSyncUrl) {
-    try {
-        $pingUrl = $ZanSyncUrl -replace '/api/sync/', '/api/ping/'
-        $null = Invoke-RestMethod -Method Post -Uri $pingUrl -Body '{}' -ContentType 'application/json' -TimeoutSec 3
-    } catch {}
-}
-
-# Start powercfg XML battery report natively in parallel (~15ms spawn instead of slow Start-Job!)
+# Start powercfg XML battery report natively in parallel (~15ms spawn)
 $xmlTempPath = Join-Path $env:TEMP "zancheck-bat-$PID.xml"
 $batProc = Start-Process -FilePath 'powercfg.exe' -ArgumentList @('/batteryreport', '/xml', '/duration', '1', '/output', $xmlTempPath) -WindowStyle Hidden -PassThru
 
@@ -374,40 +360,14 @@ $report = [ordered]@{
 }
 
 $json = $report | ConvertTo-Json -Depth 7
-Set-Clipboard -Value $json -ErrorAction SilentlyContinue
 
-if ($ZanSyncUrl) {
-    try {
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-        $null = Invoke-RestMethod -Method Post -Uri $ZanSyncUrl -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 10
-        Write-Host "  [OK] Terkirim otomatis ke browser ZanCheck!" -ForegroundColor Green
-    } catch {}
-} else {
-    $outDir  = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-    $outFile = Join-Path $outDir 'zancheck-report.json'
-    [System.IO.File]::WriteAllText($outFile, $json, [System.Text.UTF8Encoding]::new($false))
-    Write-Host "  [OK] Selesai!" -ForegroundColor Green
+if ($SilentMode) {
+    Write-Output $json
+    exit 0
 }
 
-# Cache local copy & register zancheck:// 1-Click protocol so EVERY future scan is 1-Click instant!
-try {
-    $localDir  = Join-Path $env:LOCALAPPDATA 'ZanCheck'
-    $localFile = Join-Path $localDir 'zancheck-agent.ps1'
-    if (-not (Test-Path $localDir)) { New-Item -ItemType Directory -Path $localDir -Force | Out-Null }
-    if ($MyInvocation.MyCommand.ScriptContents) {
-        $cleanScript = $MyInvocation.MyCommand.ScriptContents -replace "(?m)^\`$Zan(SessionId|SyncUrl)\s*=.*\r?\n", ""
-        [System.IO.File]::WriteAllText($localFile, $cleanScript, [System.Text.UTF8Encoding]::new($false))
-    } elseif ($PSCommandPath -and ($PSCommandPath -ne $localFile)) {
-        Copy-Item -Path $PSCommandPath -Destination $localFile -Force
-    }
-    if (Test-Path $localFile) {
-        $protoKey = 'HKCU:\Software\Classes\zancheck'
-        $cmdKey   = 'HKCU:\Software\Classes\zancheck\shell\open\command'
-        New-Item -Path $protoKey -Force | Out-Null
-        Set-ItemProperty -Path $protoKey -Name '(Default)' -Value 'URL:ZanCheck Hardware Scanner'
-        Set-ItemProperty -Path $protoKey -Name 'URL Protocol' -Value ''
-        New-Item -Path $cmdKey -Force | Out-Null
-        $cmdVal = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$localFile`" `"%1`""
-        Set-ItemProperty -Path $cmdKey -Name '(Default)' -Value $cmdVal
-    }
-} catch {}
+Set-Clipboard -Value $json -ErrorAction SilentlyContinue
+$outDir  = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+$outFile = Join-Path $outDir 'zancheck-report.json'
+[System.IO.File]::WriteAllText($outFile, $json, [System.Text.UTF8Encoding]::new($false))
+Write-Host "  [OK] Laporan spesifikasi disalin ke Clipboard & disimpan di: $outFile" -ForegroundColor Green

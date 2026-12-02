@@ -1321,30 +1321,27 @@
 
       <div class="scan-mode-card highlight" style="margin-bottom:12px">
         <div>
-          <span class="scan-tag pro">Turbo Engine v4.0 · ~3 Detik</span>
-          <div style="font-weight:800;font-size:1.02rem;margin-top:2px">⚡ Scan Spesifikasi Lengkap (1-Klik Helper)</div>
-          <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;line-height:1.5">
-            Klik <strong>⚡ Scan 1-Klik</strong> untuk menjalankan ZanCheck Helper otomatis (~3 detik).<br>
-            <em>Baru pertama kali di laptop baru?</em> Klik tombol <strong>Setup Awal</strong> di sebelahnya lalu jalankan sekali di PowerShell / Terminal.
+          <span class="scan-tag pro" id="bridge-status-pill">Mengecek Local Bridge...</span>
+          <div style="font-weight:800;font-size:1.02rem;margin-top:2px">⚡ Scan Spesifikasi Lengkap (1-Klik Instan)</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;line-height:1.5" id="bridge-desc">
+            Membaca langsung spesifikasi lengkap CPU, Dual VGA, rincian slot RAM, SMART SSD &amp; kesehatan baterai melalui layanan pendamping lokal tanpa popup dan tanpa upload manual.
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-          <button class="btn btn-primary" style="flex:1;padding:12px 18px;font-size:0.9rem" id="btn-autosync-main" onclick="launchOneClickScan()">
+          <button class="btn btn-primary" style="flex:1;padding:12px 18px;font-size:0.9rem" id="btn-bridge-scan" onclick="scanViaLocalBridge(false)">
             ⚡ Scan Laptop Sekarang (1 Klik)
           </button>
-          <button class="btn btn-glass" id="btn-setup-once" onclick="startLiveAutoSync('auto')">📋 Setup Awal (<span id="detected-os-lbl">Windows</span>)</button>
-          <button class="btn btn-glass btn-sm" id="btn-autosync-alt" title="Copy untuk OS lain" onclick="startLiveAutoSync('alt')">Mac</button>
+          <button class="btn btn-glass" title="Pindai ulang seluruh sensor dari awal" onclick="scanViaLocalBridge(true)">🔄 Refresh Penuh</button>
         </div>
       </div>
 
-      <!-- Live Waiting Radar Banner -->
+      <!-- Bridge Notice Box (shown only when Local Bridge is offline) -->
       <div class="radar-box" id="radar-box">
         <div style="display:flex;align-items:center;gap:11px;flex:1;min-width:230px">
-          <div class="radar-dot"></div>
           <div>
-            <div style="font-size:0.83rem;font-weight:800;color:var(--green)" id="radar-title">Perintah Auto-Sync udah ke-copy ke Clipboard!</div>
+            <div style="font-size:0.83rem;font-weight:800;color:var(--amber)" id="radar-title">ZanCheck Local Bridge belum aktif di perangkat ini</div>
             <div style="font-size:0.76rem;color:var(--text);margin-top:3px" id="radar-steps">
-              Sekarang tekan <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span> — data langsung masuk otomatis ke sini!
+              Jalankan <code>Start-ZanCheck-Bridge</code> dari folder aplikasi ZanCheck lokal Anda (tersedia di <a href="https://github.com/mistererte234-source/ZanCheck" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">GitHub ZanCheck</a>), atau muat data via <strong>Tempel Clipboard</strong> / <strong>Upload JSON</strong>.
             </div>
           </div>
         </div>
@@ -2113,22 +2110,8 @@
     if (f) readJsonFile(f);
   });
 
-  /* ======================== ZERO-FILE LIVE AUTO-SYNC ======================== */
-  const visitorIsMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
-  (function initOsButtons() {
-    document.getElementById('detected-os-lbl').textContent = visitorIsMac ? 'macOS' : 'Windows';
-    document.getElementById('btn-autosync-alt').textContent = visitorIsMac ? 'Versi Win' : 'Versi Mac';
-  })();
-
-  let syncPollTimer = null;
-  let helperTimeoutTimer = null;
-
-  function createFreshSessionId() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let sid = 'Z';
-    for (let i = 0; i < 5; i++) sid += chars[Math.floor(Math.random() * chars.length)];
-    return sid;
-  }
+  /* ======================== LOCALHOST BRIDGE (127.0.0.1:18791) ======================== */
+  const BRIDGE_BASE = 'http://127.0.0.1:18791';
 
   function playSuccessChime() {
     try {
@@ -2150,100 +2133,53 @@
     } catch {}
   }
 
-  function beginSessionPolling(sid, originUrl) {
-    const rBox = document.getElementById('radar-box');
-    const rTitle = document.getElementById('radar-title');
-    const rSteps = document.getElementById('radar-steps');
-
-    clearInterval(syncPollTimer);
-    let agentStarted = false;
-
-    syncPollTimer = setInterval(async () => {
-      try {
-        const res = await fetch(`${originUrl}/api/sync/${sid}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const j = await res.json();
-        if (j && j.started && !agentStarted) {
-          agentStarted = true;
-          clearTimeout(helperTimeoutTimer);
-          rBox.style.borderColor = 'rgba(52, 211, 153, 0.5)';
-          rTitle.style.color = 'var(--green)';
-          rTitle.textContent = `⚡ Membaca komponen laptop... (~2 detik)`;
-          rSteps.textContent = 'Mengekstrak CPU, Dual VGA, slot RAM, SMART SSD & kesehatan baterai...';
-        }
-        if (j && j.ready && j.report) {
-          playSuccessChime();
-          applyHardwareReport(j.report, `🎉 Selesai! Spesifikasi ${j.report.model || 'Laptop'} lengkap kebaca!`);
-        }
-      } catch {}
-    }, 600);
-  }
-
-  function launchOneClickScan() {
-    if (visitorIsMac) {
-      startLiveAutoSync('auto');
-      return;
-    }
-    const sid = createFreshSessionId();
-    const originUrl = window.location.origin.startsWith('http') ? window.location.origin : 'https://zancheck.zandev.id';
-
-    const rBox = document.getElementById('radar-box');
-    const rTitle = document.getElementById('radar-title');
-    const rSteps = document.getElementById('radar-steps');
-    rBox.style.display = 'flex';
-    rBox.style.borderColor = 'rgba(56, 189, 248, 0.45)';
-    rTitle.style.color = 'var(--cyan)';
-    rTitle.textContent = `⚡ Memanggil ZanCheck Helper... (Sesi ${sid})`;
-    rSteps.innerHTML = `Jika muncul popup di atas browser, centang <strong>Always allow</strong> lalu klik <strong>Open</strong>.`;
-
-    beginSessionPolling(sid, originUrl);
-
-    clearTimeout(helperTimeoutTimer);
-    helperTimeoutTimer = setTimeout(() => {
-      if (rTitle.textContent.includes('Memanggil')) {
-        rBox.style.borderColor = 'rgba(251, 191, 36, 0.5)';
-        rTitle.style.color = 'var(--amber)';
-        rTitle.textContent = `⚠️ Klik "Open" di popup atas browser, atau jalankan Setup Awal sekali!`;
-        rSteps.innerHTML = `Kalau laptop ini belum pernah pasang Helper, klik tombol <strong>📋 Setup Awal (Windows)</strong> di atas lalu jalankan sekali di PowerShell / Run.`;
+  async function checkBridgeStatus() {
+    const pill = document.getElementById('bridge-status-pill');
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 1200);
+      const res = await fetch(`${BRIDGE_BASE}/ping?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (res.ok) {
+        pill.textContent = '🟢 Local Bridge Terhubung · Instan <0.2s';
+        pill.style.background = 'rgba(52, 211, 153, 0.18)';
+        pill.style.color = 'var(--green)';
+        return true;
       }
-    }, 4000);
-
-    window.location.href = `zancheck://scan/${sid}`;
+    } catch {}
+    pill.textContent = '⚪ Mode Web · Siap Muat Data';
+    pill.style.background = 'rgba(255, 255, 255, 0.08)';
+    pill.style.color = 'var(--muted)';
+    return false;
   }
+  checkBridgeStatus();
 
-  function startLiveAutoSync(mode) {
-    const useMac = mode === 'auto' ? visitorIsMac : !visitorIsMac;
-    const sid = createFreshSessionId();
-    const originUrl = window.location.origin.startsWith('http') ? window.location.origin : 'https://zancheck.zandev.id';
+  async function scanViaLocalBridge(forceFresh) {
+    const btn = document.getElementById('btn-bridge-scan');
+    const origText = btn.textContent;
+    btn.textContent = forceFresh ? '⏳ Memindai ulang komponen (~2.5s)...' : '⚡ Mengambil spesifikasi...';
+    btn.disabled = true;
 
-    const cmd = useMac
-      ? `curl -fsSL ${originUrl}/m/${sid} | bash`
-      : `powershell -Command "irm ${originUrl}/w/${sid} | iex"`;
-
-    copyText(cmd, useMac ? 'Perintah Terminal Mac disalin!' : 'Perintah Setup disalin! Tekan Win + R lalu Ctrl + V dan Enter!');
-
-    const rBox = document.getElementById('radar-box');
-    const rTitle = document.getElementById('radar-title');
-    const rSteps = document.getElementById('radar-steps');
-    rBox.style.display = 'flex';
-    rBox.style.borderColor = 'rgba(251, 191, 36, 0.5)';
-    rTitle.style.color = 'var(--amber)';
-    rTitle.textContent = `📋 Perintah Setup udah ke-copy! Wajib jalanin sekali ini aja (Sesi ${sid}):`;
-
-    if (useMac) {
-      rSteps.innerHTML = `Buka <strong>Terminal</strong> ➔ <span class="kbd-step">⌘ + V</span> ➔ <span class="kbd-step">Enter</span> (~3 detik beres)`;
-    } else {
-      rSteps.innerHTML = `Sekarang pencet <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span>. Habis ini tombol <strong>⚡ Scan 1-Klik</strong> aktif selamanya!`;
+    try {
+      const url = `${BRIDGE_BASE}/scan${forceFresh ? '?fresh=1&' : '?'}t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('bridge_err');
+      const report = await res.json();
+      if (!report || report.error) throw new Error('scan_err');
+      await checkBridgeStatus();
+      playSuccessChime();
+      applyHardwareReport(report, `⚡ Spesifikasi ${report.model || 'Laptop'} berhasil dimuat instan!`);
+    } catch {
+      const rBox = document.getElementById('radar-box');
+      if (rBox) rBox.style.display = 'flex';
+      showToast('Local Bridge belum jalan di PC ini — lihat panduan singkat di bawah tombol.');
+    } finally {
+      btn.textContent = origText;
+      btn.disabled = false;
     }
-
-    clearTimeout(helperTimeoutTimer);
-    beginSessionPolling(sid, originUrl);
   }
 
   function stopLiveAutoSync() {
-    clearInterval(syncPollTimer);
-    clearTimeout(helperTimeoutTimer);
-    syncPollTimer = null;
     const rBox = document.getElementById('radar-box');
     if (rBox) rBox.style.display = 'none';
   }
