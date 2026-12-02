@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZanCheck — Laptop Inspector</title>
+<meta name="description" content="ZanCheck: Inspeksi laptop bekas lengkap. Dead pixel, keyboard, battery health, RAM, USB, WiFi. Skor total + verdict layak beli. Windows & MacBook.">
+<meta property="og:title" content="ZanCheck — Laptop Inspector">
+<meta property="og:description" content="Cek kondisi laptop bekas secara detail: layar, keyboard, baterai, RAM, port, WiFi. Skor + rekomendasi beli. Khas Zan.">
+<meta property="og:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #09090B; --card: rgba(20,20,24,0.7); --border: rgba(255,255,255,0.08); --accent: #ff4d8d; --accent2: #ff8c42; --text: #f4f1ea; --muted: #9a9588; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
+  #splash { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.8s; }
+  #splash.hide { opacity: 0; visibility: hidden; }
+  #splash img { width: min(520px, 80vw); filter: drop-shadow(0 0 40px rgba(255,77,141,0.5)); animation: pulse 2.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  header img { height: 48px; }
+  h1 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(90deg, var(--accent2), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .date-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 16px 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; backdrop-filter: blur(12px); }
+  button { background: linear-gradient(90deg, var(--accent2), var(--accent)); border: none; color: #000; font-weight: 600; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  .score { font-size: 5rem; font-weight: 800; background: linear-gradient(90deg, #4ade80, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+</style>
+</head>
+<body>
+<div id="splash"><img src="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png" alt="ZanCheck"></div>
+<div class="container">
+  <header>
+    <img src="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png" alt="ZanCheck">
+    <div><h1>ZanCheck</h1><div style="color:#9a9588;font-size:0.9rem">Laptop Inspector — Windows & MacBook</div></div>
+  </header>
+  <div class="date-bar" id="date-bar">
+    <div><strong>Masehi:</strong> <span id="gregorian"></span></div>
+    <div><strong>Jawa + Weton:</strong> <span id="jawa"></span></div>
+    <div><strong>Hijriah:</strong> <span id="hijri"></span></div>
+    <div style="color:#4ade80;font-weight:600" id="next-prayer">Memuat jadwal sholat Surabaya...</div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Dead Pixel Test</h3><p style="color:#9a9588;font-size:0.85rem">Fullscreen color cycle</p><button onclick="startDeadPixel()">Mulai Tes</button></div>
+    <div class="card"><h3>Keyboard Test</h3><p style="color:#9a9588;font-size:0.85rem">Tekan semua tombol</p><button onclick="startKeyboard()">Mulai Tes</button><div id="keyboard-test"></div></div>
+    <div class="card"><h3>Agent Report</h3><p style="color:#9a9588;font-size:0.85rem">Upload JSON untuk skor + rekomendasi part</p><input type="file" id="agent-file" accept=".json" style="display:none" onchange="loadAgent(this)"><button onclick="document.getElementById('agent-file').click()">Upload JSON</button></div>
+  </div>
+  <div id="result" class="card" style="margin-top:24px;display:none">
+    <div style="text-align:center;padding:32px">
+      <div class="score" id="final-score">--</div>
+      <div id="verdict" style="font-size:1.5rem;font-weight:600;margin-top:8px"></div>
+      <div id="breakdown" style="margin-top:16px;text-align:left;color:#9a9588"></div>
+      <div id="recommendations" style="margin-top:20px;text-align:left"></div>
+    </div>
+  </div>
+  <footer style="text-align:center;color:#9a9588;font-size:0.8rem;margin-top:40px">ZanCheck · zancheck.zandev.id · Windows & macOS</footer>
+</div>
+<div id="deadpixel" onclick="nextColor()" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:2rem;font-weight:700;cursor:pointer;z-index:100"></div>
+<script>
+setTimeout(() => document.getElementById('splash').classList.add('hide'), 2500);
+const colors = ['#ff0000','#00ff00','#0000ff','#ffffff','#000000'];
+let colorIdx = 0;
+function startDeadPixel() { const el = document.getElementById('deadpixel'); el.style.display='flex'; el.style.background=colors[0]; el.innerHTML='Klik ganti warna<br>ESC keluar'; colorIdx=0; }
+function nextColor() { colorIdx=(colorIdx+1)%colors.length; const el=document.getElementById('deadpixel'); el.style.background=colors[colorIdx]; el.style.color=colors[colorIdx]==='#ffffff'?'#000':'#fff'; }
+document.addEventListener('keydown', e => { if(e.key==='Escape') document.getElementById('deadpixel').style.display='none'; });
+const keys = 'QWERTYUIOPASDFGHJKLZXCVBNM1234567890'.split('');
+let pressed = new Set();
+function startKeyboard() {
+  const c = document.getElementById('keyboard-test');
+  c.innerHTML = keys.map(k => `<span class="key" id="key-${k}" style="display:inline-block;min-width:36px;height:36px;line-height:36px;text-align:center;margin:3px;border-radius:6px;background:#1a1a1f;border:1px solid #333;font-size:0.75rem">${k}</span>`).join('');
+  window.onkeydown = e => { const k=e.key.toUpperCase(); if(keys.includes(k)){ pressed.add(k); document.getElementById('key-'+k).style.background='linear-gradient(90deg,#ff8c42,#ff4d8d)'; document.getElementById('key-'+k).style.color='#000'; } };
+}
+function loadAgent(input) {
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { try { calculateScore(JSON.parse(e.target.result)); } catch { alert('JSON tidak valid'); } };
+  reader.readAsText(file);
+}
+function calculateScore(data) {
+  let score = 80; let notes = []; let recs = [];
+  if (data.battery_health) {
+    const bh = data.battery_health; notes.push(`Battery: ${bh}%`);
+    if (bh < 60) { score -= 25; recs.push({part:'Baterai', reason:`Health ${bh}%`, spec:`battery ${data.model||'laptop'} ${data.battery_design_wh||''}Wh`}); }
+    else if (bh < 75) { score -= 12; recs.push({part:'Baterai', reason:`Health ${bh}%`, spec:`battery laptop ${data.model||''} replacement`}); }
+  }
+  if (data.ram_gb && data.ram_gb < 8) { score -= 10; notes.push(`RAM: ${data.ram_gb} GB`); recs.push({part:'RAM', reason:`${data.ram_gb} GB`, spec:`RAM ${data.ram_type||'DDR4'} laptop ${data.model||''}`}); }
+  if (data.storage_type === 'HDD') { score -= 8; recs.push({part:'Storage', reason:'HDD', spec:`SSD NVMe laptop ${data.model||''}`}); }
+  if (data.wifi === false) { score -= 10; recs.push({part:'WiFi Card', reason:'Tidak terdeteksi', spec:`WiFi card laptop ${data.model||''}`}); }
+  score = Math.max(35, Math.min(98, Math.round(score)));
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('final-score').textContent = score + '%';
+  let verdict = score >= 85 ? 'LAYAK BELI' : score < 55 ? 'SKIP' : 'NEGOSIASI';
+  document.getElementById('verdict').textContent = verdict;
+  document.getElementById('verdict').style.color = score >= 85 ? '#4ade80' : score < 55 ? '#f87171' : '#fbbf24';
+  document.getElementById('breakdown').innerHTML = notes.map(n => '• ' + n).join('<br>');
+  document.getElementById('recommendations').innerHTML = recs.length ? '<h4 style="color:#fbbf24;margin-bottom:8px">Rekomendasi Ganti Part</h4>' + recs.map(r => `<div style="margin-bottom:10px;padding:10px;background:#111;border-radius:8px"><strong>${r.part}</strong> — ${r.reason}<br><span style="color:#9a9588;font-size:0.85rem">Search: ${r.spec}</span></div>`).join('') : '<div style="color:#4ade80">Tidak ada part wajib diganti</div>';
+}
+function getWeton(date) {
+  const ref = new Date(1945, 7, 17);
+  const diff = Math.floor((date - ref) / 86400000);
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const pasaran = ['Legi','Pahing','Pon','Wage','Kliwon'];
+  return days[date.getDay()] + ' ' + pasaran[((diff % 5) + 5) % 5];
+}
+async function loadDates() {
+  const now = new Date();
+  document.getElementById('gregorian').textContent = now.toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  document.getElementById('jawa').textContent = getWeton(now);
+  try { document.getElementById('hijri').textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {day:'numeric', month:'long', year:'numeric'}).format(now) + ' H'; } catch {}
+  try {
+    const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Surabaya&country=Indonesia&method=20');
+    const json = await res.json();
+    const t = json.data.timings;
+    const prayers = [{name:'Subuh',time:t.Fajr},{name:'Dzuhur',time:t.Dhuhr},{name:'Ashar',time:t.Asr},{name:'Maghrib',time:t.Maghrib},{name:'Isya',time:t.Isha}];
+    const nowMins = now.getHours()*60 + now.getMinutes();
+    const next = prayers.find(p => { const [h,m]=p.time.split(':').map(Number); return h*60+m > nowMins; }) || prayers[0];
+    document.getElementById('next-prayer').textContent = `Sholat berikutnya (Surabaya): ${next.name} ${next.time}`;
+  } catch {}
+}
+loadDates();
+</script>
+</body>
+</html>

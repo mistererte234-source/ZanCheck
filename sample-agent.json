@@ -1,0 +1,10 @@
+{
+  "model": "ASUS ExpertBook",
+  "battery_health": 62,
+  "battery_design_wh": 50,
+  "ram_gb": 16,
+  "ram_type": "DDR4",
+  "storage_type": "SSD",
+  "wifi": true,
+  "bluetooth": true
+}
