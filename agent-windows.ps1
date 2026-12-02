@@ -248,13 +248,30 @@ $report = [ordered]@{
     agent             = 'ZanCheck-Windows v2.0'
 }
 
-$outDir  = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$outFile = Join-Path $outDir 'zancheck-report.json'
-$json    = $report | ConvertTo-Json -Depth 6
-[System.IO.File]::WriteAllText($outFile, $json, [System.Text.UTF8Encoding]::new($false))
+$json = $report | ConvertTo-Json -Depth 6
+Set-Clipboard -Value $json -ErrorAction SilentlyContinue
 
-Write-Host ""
-Write-Host "  [OK] Laporan selesai dibuat: $outFile" -ForegroundColor Green
-Write-Host "  Upload file zancheck-report.json ke ZanCheck Web!" -ForegroundColor Yellow
-Write-Host ""
-Write-Host $json
+if ($ZanSyncUrl) {
+    try {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+        $null = Invoke-RestMethod -Method Post -Uri $ZanSyncUrl -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 12
+        Write-Host ""
+        Write-Host "  [AUTO-SYNC OK] Data berhasil dikirim otomatis ke tab browser ZanCheck!" -ForegroundColor Green
+        Write-Host "  Silakan kembali ke browser lo, skor langsung tampil otomatis." -ForegroundColor Cyan
+        Start-Sleep -Seconds 2
+    } catch {
+        Write-Host ""
+        Write-Host "  [INFO] Gagal auto-sync ke server, tapi data sudah disalin ke Clipboard!" -ForegroundColor Yellow
+        Write-Host "  Tinggal klik 'Tempel dari Clipboard' di web ZanCheck." -ForegroundColor Yellow
+        Start-Sleep -Seconds 4
+    }
+} else {
+    $outDir  = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+    $outFile = Join-Path $outDir 'zancheck-report.json'
+    [System.IO.File]::WriteAllText($outFile, $json, [System.Text.UTF8Encoding]::new($false))
+    Write-Host ""
+    Write-Host "  [OK] Laporan disalin ke Clipboard & disimpan di: $outFile" -ForegroundColor Green
+    Write-Host "  Klik 'Tempel dari Clipboard' atau upload JSON di ZanCheck Web!" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host $json
+}

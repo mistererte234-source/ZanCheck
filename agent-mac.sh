@@ -133,7 +133,7 @@ json_escape() {
   printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
-cat > "$OUT" <<EOF
+read -r -d '' JSON_PAYLOAD <<EOF || true
 {
   "model": "$(json_escape "$MODEL")",
   "manufacturer": "Apple",
@@ -172,8 +172,26 @@ cat > "$OUT" <<EOF
 }
 EOF
 
-echo ""
-echo "  [OK] Laporan selesai dibuat: $OUT"
-echo "  Upload file $OUT ke ZanCheck Web!"
-echo ""
-cat "$OUT"
+if command -v pbcopy >/dev/null 2>&1; then
+  printf '%s' "$JSON_PAYLOAD" | pbcopy
+fi
+
+if [[ -n "${ZAN_SYNC_URL:-}" ]]; then
+  if curl -fsS -X POST "$ZAN_SYNC_URL" -H "Content-Type: application/json" --data-binary "$JSON_PAYLOAD" >/dev/null; then
+    echo ""
+    echo "  [AUTO-SYNC OK] Data berhasil dikirim otomatis ke tab browser ZanCheck!"
+    echo "  Silakan kembali ke browser lo, skor langsung tampil otomatis."
+    echo ""
+  else
+    echo ""
+    echo "  [INFO] Gagal auto-sync, tapi data sudah disalin ke Clipboard (pbcopy)!"
+    echo "  Tinggal klik 'Tempel dari Clipboard' di web ZanCheck."
+  fi
+else
+  printf '%s\n' "$JSON_PAYLOAD" > "$OUT"
+  echo ""
+  echo "  [OK] Laporan disalin ke Clipboard & disimpan di: $OUT"
+  echo "  Klik 'Tempel dari Clipboard' atau upload $OUT ke ZanCheck Web!"
+  echo ""
+  cat "$OUT"
+fi

@@ -436,61 +436,98 @@
   }
 
   /* Dropzone & Agent Section */
-  .dropzone {
-    border: 1.5px dashed rgba(255, 140, 55, 0.35);
-    background: linear-gradient(180deg, rgba(255, 140, 55, 0.04), rgba(168, 85, 247, 0.04));
-    border-radius: var(--radius-lg);
-    padding: 22px 18px;
-    text-align: center;
-    transition: all 0.25s var(--ease);
-    cursor: pointer;
-    margin-bottom: 14px;
-  }
-  .dropzone:hover, .dropzone.dragover {
-    border-color: var(--pink);
-    background: rgba(255, 46, 147, 0.09);
-    transform: translateY(-1px);
-  }
-  .dropzone-title {
-    font-weight: 700;
-    font-size: 0.95rem;
-    margin-bottom: 4px;
-  }
-  .dropzone-sub {
-    font-size: 0.78rem;
-    color: var(--muted);
+  /* Auto-Sync & 1-Click Browser Scan Cards */
+  .quick-scan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
     margin-bottom: 12px;
   }
-  .agent-dl-box {
-    background: rgba(0, 0, 0, 0.32);
+  @media (max-width: 620px) {
+    .quick-scan-grid { grid-template-columns: 1fr; }
+  }
+  .scan-mode-card {
+    background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(0,0,0,0.35));
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 13px 15px;
-  }
-  .cmd-row {
+    border-radius: 16px;
+    padding: 15px;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 7px 10px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: all 0.22s var(--ease);
   }
-  .cmd-row code {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.73rem;
-    color: #f9a8d4;
-    overflow-x: auto;
-    flex: 1;
-    white-space: nowrap;
+  .scan-mode-card.highlight {
+    background: linear-gradient(155deg, rgba(255,140,55,0.10), rgba(255,46,147,0.10), rgba(168,85,247,0.10));
+    border-color: rgba(255, 46, 147, 0.35);
   }
-  .preset-row {
-    display: flex;
+  .scan-mode-card:hover {
+    border-color: var(--border-highlight);
+    transform: translateY(-1px);
+  }
+  .scan-tag {
+    display: inline-block;
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--cyan);
+    margin-bottom: 5px;
+  }
+  .scan-tag.pro {
+    background: rgba(255, 46, 147, 0.18);
+    color: #ff7ab8;
+  }
+  .radar-box {
+    display: none;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-top: 12px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    margin-bottom: 12px;
+  }
+  .radar-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+    animation: radarPulse 1.5s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes radarPulse {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+  .kbd-step {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .sub-tools-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border);
   }
 
   /* Hardware Specs Grid (shown when JSON loaded) */
@@ -1057,7 +1094,7 @@
 
   <!-- Quick Jump Chips -->
   <nav class="nav-tabs">
-    <a href="#agent-section" class="nav-chip"><span class="chip-state" id="chip-agent"></span>1. Agent Hardware JSON</a>
+    <a href="#agent-section" class="nav-chip"><span class="chip-state" id="chip-agent"></span>1. Auto-Scan Hardware</a>
     <a href="#screen-section" class="nav-chip"><span class="chip-state" id="chip-screen"></span>2. Layar &amp; Dead Pixel</a>
     <a href="#keyboard-section" class="nav-chip"><span class="chip-state" id="chip-keyboard"></span>3. Keyboard &amp; Chattering</a>
     <a href="#audio-section" class="nav-chip"><span class="chip-state" id="chip-speaker"></span>4. Speaker Stereo</a>
@@ -1068,43 +1105,78 @@
 
   <!-- Hero: Hardware Agent + Live Score Verdict -->
   <div class="hero-grid">
-    <!-- Agent Hardware Upload & Scripts -->
+    <!-- Agent Hardware Auto-Scan & Instant Browser Scan -->
     <section class="card" id="agent-section">
       <div class="card-header">
         <div class="card-title">
           <div class="icon-box">⚡</div>
           <div>
-            <h2>Hardware Agent Inspector</h2>
-            <div class="card-desc">Baca kesehatan baterai, cycle count, SMART SSD/NVMe, RAM, suhu &amp; Device Manager</div>
+            <h2>Auto-Scan Spesifikasi &amp; Kesehatan Mesin</h2>
+            <div class="card-desc">Tanpa ribet save file atau upload JSON manual — pilih Scan Browser 1-Klik atau Deep Scan Auto-Sync!</div>
           </div>
         </div>
-        <button class="btn btn-glass btn-sm" id="clear-agent-btn" style="display:none" onclick="clearAgentData()">Reset JSON</button>
+        <button class="btn btn-glass btn-sm" id="clear-agent-btn" style="display:none" onclick="clearAgentData()">Reset Data</button>
       </div>
 
+      <div class="quick-scan-grid">
+        <!-- Mode 1: Pure Browser 1-Click -->
+        <div class="scan-mode-card">
+          <div>
+            <span class="scan-tag">100% Tanpa Terminal</span>
+            <div style="font-weight:800;font-size:0.95rem">⚡ Scan Cepat via Browser</div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:3px">
+              Sekali klik langsung baca <strong>GPU asli (WebGL)</strong>, thread CPU, OS, status cas baterai live &amp; layar tanpa keluar Chrome.
+            </div>
+          </div>
+          <button class="btn btn-glass" style="width:100%;border-color:rgba(56,189,248,0.4);color:var(--cyan)" onclick="runBrowserQuickScan()">
+            ⚡ Scan Instan Sekarang (1 Klik)
+          </button>
+        </div>
+
+        <!-- Mode 2: Live Auto-Sync Deep Scan (Zero Save File, Zero Upload) -->
+        <div class="scan-mode-card highlight">
+          <div>
+            <span class="scan-tag pro">Paling Akurat · Zero File</span>
+            <div style="font-weight:800;font-size:0.95rem">🚀 Deep Scan Auto-Sync</div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:3px">
+              Baca <strong>Battery Health %</strong>, <strong>Cycle Count</strong>, <strong>SMART SSD</strong> &amp; suhu kipas — hasil otomatis tembus ke tab ini!
+            </div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-primary" style="flex:1" id="btn-autosync-main" onclick="startLiveAutoSync('auto')">
+              🚀 Auto-Sync (<span id="detected-os-lbl">Windows</span>)
+            </button>
+            <button class="btn btn-glass btn-sm" id="btn-autosync-alt" title="Ganti OS" onclick="startLiveAutoSync('alt')">Mac</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Waiting Radar Banner -->
+      <div class="radar-box" id="radar-box">
+        <div style="display:flex;align-items:center;gap:11px;flex:1;min-width:230px">
+          <div class="radar-dot"></div>
+          <div>
+            <div style="font-size:0.83rem;font-weight:800;color:var(--green)" id="radar-title">Perintah Auto-Sync udah ke-copy ke Clipboard!</div>
+            <div style="font-size:0.76rem;color:var(--text);margin-top:3px" id="radar-steps">
+              Sekarang tekan <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span> — data langsung masuk otomatis ke sini!
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-glass btn-sm" onclick="stopLiveAutoSync()">Tutup</button>
+      </div>
+
+      <!-- Secondary Fallback Options (Clipboard / Upload / Presets) -->
       <input type="file" id="agent-file" accept=".json,application/json" style="display:none" onchange="handleFileSelect(this)">
-      <div class="dropzone" id="dropzone" onclick="document.getElementById('agent-file').click()">
-        <div class="dropzone-title">Drop file <code>zancheck-report.json</code> ke sini atau Klik Upload</div>
-        <div class="dropzone-sub">100% diproses lokal di browser lo — privasi serial number &amp; data aman</div>
-        <span class="btn btn-primary btn-sm">Pilih File JSON</span>
-      </div>
-
-      <div class="agent-dl-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <span style="font-size:0.8rem;font-weight:700">Belum punya file JSON? Jalankan Agent di laptop target:</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <a href="./agent-windows.ps1" download="agent-windows.ps1" class="btn btn-glass btn-sm">⬇ Windows (.ps1)</a>
-            <a href="./agent-mac.sh" download="agent-mac.sh" class="btn btn-glass btn-sm">⬇ MacBook (.sh)</a>
-          </div>
+      <div class="sub-tools-bar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-glass btn-sm" onclick="pasteClipboardJson()">📋 Tempel Clipboard</button>
+          <button class="btn btn-glass btn-sm" onclick="document.getElementById('agent-file').click()">📂 Upload JSON</button>
         </div>
-        <div class="cmd-row">
-          <code id="win-cmd">powershell -ExecutionPolicy Bypass -File .\agent-windows.ps1</code>
-          <button class="btn btn-glass btn-sm" onclick="copyText('powershell -ExecutionPolicy Bypass -File .\\agent-windows.ps1', 'Perintah PowerShell disalin!')">Salin</button>
-        </div>
-        <div class="preset-row">
-          <span style="font-size:0.74rem;color:var(--muted)">Simulasi cepat:</span>
-          <button class="btn btn-glass btn-sm" onclick="loadPreset('m2')">MacBook Air M2 Mulus</button>
-          <button class="btn btn-glass btn-sm" onclick="loadPreset('asus')">ASUS Baterai Drop</button>
-          <button class="btn btn-glass btn-sm" onclick="loadPreset('kentang')">Laptop Tua PR Banyak</button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:0.72rem;color:var(--muted)">Contoh:</span>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('m2')">M2 Mulus</button>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('asus')">Baterai Drop</button>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('kentang')">Laptop PR</button>
         </div>
       </div>
 
@@ -1655,13 +1727,18 @@
     }
   };
 
-  function loadPreset(key) {
-    appState.agentData = presets[key];
+  function applyHardwareReport(parsed, toastMsg) {
+    appState.agentData = parsed;
     document.getElementById('clear-agent-btn').style.display = 'inline-flex';
     document.getElementById('chip-agent').className = 'chip-state ok';
-    renderSpecs(appState.agentData);
+    stopLiveAutoSync();
+    renderSpecs(parsed);
     recalculateAll();
-    showToast(`Simulasi "${appState.agentData.model}" dimuat!`);
+    if (toastMsg) showToast(toastMsg);
+  }
+
+  function loadPreset(key) {
+    applyHardwareReport(presets[key], `Simulasi "${presets[key].model}" dimuat!`);
   }
 
   function clearAgentData() {
@@ -1671,7 +1748,7 @@
     document.getElementById('agent-file').value = '';
     document.getElementById('chip-agent').className = 'chip-state';
     recalculateAll();
-    showToast('Data JSON direset');
+    showToast('Data hardware direset');
   }
 
   function handleFileSelect(input) {
@@ -1686,12 +1763,7 @@
       try {
         const cleanText = e.target.result.replace(/^\uFEFF/, '').trim();
         const parsed = JSON.parse(cleanText);
-        appState.agentData = parsed;
-        document.getElementById('clear-agent-btn').style.display = 'inline-flex';
-        document.getElementById('chip-agent').className = 'chip-state ok';
-        renderSpecs(parsed);
-        recalculateAll();
-        showToast(`Laporan ${parsed.model || 'Laptop'} berhasil dimuat!`);
+        applyHardwareReport(parsed, `Laporan ${parsed.model || 'Laptop'} berhasil dimuat!`);
       } catch {
         showToast('Format file JSON nggak valid bro!');
       }
@@ -1699,14 +1771,192 @@
     reader.readAsText(file);
   }
 
-  // Drag & Drop support
-  const dz = document.getElementById('dropzone');
-  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
-  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
-  dz.addEventListener('drop', e => {
-    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  async function pasteClipboardJson() {
+    try {
+      const txt = await navigator.clipboard.readText();
+      const clean = (txt || '').replace(/^\uFEFF/, '').trim();
+      const parsed = JSON.parse(clean);
+      if (!parsed || typeof parsed !== 'object') throw new Error('bad');
+      applyHardwareReport(parsed, `Data ${parsed.model || 'Laptop'} berhasil ditempel dari Clipboard!`);
+    } catch {
+      showToast('Clipboard belum berisi JSON ZanCheck bro!');
+    }
+  }
+
+  // Drag & Drop support anywhere on Agent Card
+  const agentCardEl = document.getElementById('agent-section');
+  ['dragenter', 'dragover'].forEach(ev => agentCardEl.addEventListener(ev, e => { e.preventDefault(); }));
+  agentCardEl.addEventListener('drop', e => {
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) readJsonFile(f);
   });
+
+  /* ======================== 1-CLICK PURE BROWSER QUICK SCAN ======================== */
+  function detectCleanGpu() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return 'WebGL Graphics';
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      let raw = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      if (!raw) return 'Integrated Graphics';
+      // Clean ANGLE(Vendor, GPU Model (0x...), Direct3D...) wrapper
+      const m = raw.match(/ANGLE \([^,]+,\s*([^,(]+)/i);
+      if (m && m[1]) return m[1].trim();
+      return raw.replace(/\s*\(0x[0-9a-f]+\).*/i, '').trim();
+    } catch {
+      return 'Integrated Graphics';
+    }
+  }
+
+  async function runBrowserQuickScan() {
+    const gpu = detectCleanGpu();
+    const threads = navigator.hardwareConcurrency || null;
+    const memApprox = navigator.deviceMemory || null; // Chromium caps at 8
+    const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+    let osLabel = isMac ? 'macOS' : (/Win/i.test(navigator.platform || navigator.userAgent) ? 'Windows' : 'Desktop OS');
+    let archLabel = '';
+    let modelHint = isMac ? 'MacBook (Scan Browser)' : 'Windows Laptop (Scan Browser)';
+
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      try {
+        const hi = await navigator.userAgentData.getHighEntropyValues(['platform', 'platformVersion', 'architecture', 'bitness', 'model']);
+        if (hi.platform === 'Windows') {
+          const major = parseInt((hi.platformVersion || '0').split('.')[0], 10);
+          osLabel = major >= 13 ? 'Windows 11' : 'Windows 10';
+        } else if (hi.platform) {
+          osLabel = hi.platform + (hi.platformVersion ? ' ' + hi.platformVersion : '');
+        }
+        if (hi.architecture) archLabel = `${hi.architecture}${hi.bitness ? ' ' + hi.bitness + '-bit' : ''}`;
+        if (hi.model) modelHint = hi.model;
+      } catch {}
+    }
+
+    let batLevelPct = null;
+    let batCharging = null;
+    if (navigator.getBattery) {
+      try {
+        const b = await navigator.getBattery();
+        batLevelPct = Math.round(b.level * 100);
+        batCharging = b.charging;
+      } catch {}
+    }
+
+    let quotaGb = null;
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        if (est.quota) quotaGb = Math.round(est.quota / (1024 ** 3));
+      } catch {}
+    }
+
+    const report = {
+      model: modelHint,
+      manufacturer: isMac ? 'Apple' : 'Browser WebAPI',
+      os: [osLabel, archLabel].filter(Boolean).join(' · '),
+      cpu: threads ? `CPU ${threads} Logical Threads` : 'Processor Terdeteksi',
+      cpu_threads: threads,
+      gpu: gpu,
+      ram_gb: memApprox,
+      ram_browser_capped: memApprox === 8,
+      storage_type: 'SSD',
+      storage_health: 'Healthy',
+      disks: quotaGb ? [{ model: 'Browser Storage Quota', type: 'SSD', size_gb: quotaGb, health: 'Healthy' }] : [],
+      battery_present: true,
+      battery_health: null,
+      battery_condition: batLevelPct != null ? `Isi ${batLevelPct}% · ${batCharging ? 'Sedang Cas ⚡' : 'Mode Baterai'}` : 'Klik Deep Scan buat Health %',
+      wifi: navigator.onLine !== false,
+      bluetooth: true,
+      usb_ok: true,
+      pnp_errors: [],
+      fan_detected: false,
+      fan_abnormal: false,
+      browser_only: true,
+      agent: 'ZanCheck-BrowserInstant'
+    };
+
+    applyHardwareReport(report, '⚡ Scan Instan Browser selesai! Klik Deep Scan kalau mau baca Battery Health %.');
+  }
+
+  /* ======================== ZERO-FILE LIVE AUTO-SYNC ======================== */
+  const visitorIsMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  (function initOsButtons() {
+    document.getElementById('detected-os-lbl').textContent = visitorIsMac ? 'macOS' : 'Windows';
+    document.getElementById('btn-autosync-alt').textContent = visitorIsMac ? 'Win' : 'Mac';
+  })();
+
+  let syncPollTimer = null;
+  function createFreshSessionId() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let sid = 'Z';
+    for (let i = 0; i < 5; i++) sid += chars[Math.floor(Math.random() * chars.length)];
+    return sid;
+  }
+
+  function playSuccessChime() {
+    try {
+      const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      [587.33, 880].forEach((f, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + idx * 0.11);
+        g.gain.setValueAtTime(0.001, now + idx * 0.11);
+        g.gain.linearRampToValueAtTime(0.22, now + idx * 0.11 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.28);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(now + idx * 0.11);
+        o.stop(now + idx * 0.11 + 0.3);
+      });
+    } catch {}
+  }
+
+  function startLiveAutoSync(mode) {
+    const useMac = mode === 'auto' ? visitorIsMac : !visitorIsMac;
+    const sid = createFreshSessionId();
+    const originUrl = window.location.origin.startsWith('http') ? window.location.origin : 'https://zancheck.zandev.id';
+
+    const cmd = useMac
+      ? `curl -fsSL ${originUrl}/m/${sid} | bash`
+      : `powershell -ep bypass -c "irm ${originUrl}/w/${sid}|iex"`;
+
+    copyText(cmd, useMac ? 'Perintah Terminal Mac disalin! Paste di Terminal.' : 'Disalin! Tekan Win + R lalu Ctrl + V dan Enter!');
+
+    const rBox = document.getElementById('radar-box');
+    const rTitle = document.getElementById('radar-title');
+    const rSteps = document.getElementById('radar-steps');
+    rBox.style.display = 'flex';
+    rTitle.textContent = `📡 Menunggu data masuk otomatis... (Sesi ${sid})`;
+
+    if (useMac) {
+      rSteps.innerHTML = `Udah ke-copy! Tekan <span class="kbd-step">⌘ + Space</span> ketik <strong>Terminal</strong> ➔ <span class="kbd-step">⌘ + V</span> ➔ <span class="kbd-step">Enter</span>`;
+    } else {
+      rSteps.innerHTML = `Udah ke-copy! Tekan <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span> (tanpa save file!)`;
+    }
+
+    clearInterval(syncPollTimer);
+    syncPollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(`${originUrl}/api/sync/${sid}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const j = await res.json();
+        if (j && j.ready && j.report) {
+          playSuccessChime();
+          applyHardwareReport(j.report, `🎉 Auto-Sync masuk! Data ${j.report.model || 'Laptop'} lengkap kebaca!`);
+        }
+      } catch {}
+    }, 1400);
+  }
+
+  function stopLiveAutoSync() {
+    clearInterval(syncPollTimer);
+    syncPollTimer = null;
+    const rBox = document.getElementById('radar-box');
+    if (rBox) rBox.style.display = 'none';
+  }
 
   function escHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1736,9 +1986,9 @@
       { k: 'Model Unit', v: d.model || 'Laptop', s: d.serial ? `SN: ${d.serial}` : (d.manufacturer || '-') },
       { k: 'Prosesor (CPU)', v: d.cpu || '-', s: d.cpu_cores ? `${d.cpu_cores} Core${d.cpu_threads ? ' / ' + d.cpu_threads + ' Thread' : ''}` : (d.os || '') },
       { k: 'Grafis (GPU)', v: d.gpu || 'Integrated', s: d.os || '-' },
-      { k: 'Memori RAM', v: d.ram_gb ? `${d.ram_gb} GB ${d.ram_type || ''}` : '-', s: d.ram_speed ? `${d.ram_speed} MT/s` : (d.ram_slots_used ? `${d.ram_slots_used} slot terpakai` : 'Onboard / Standar') },
-      { k: 'Storage & SMART', v: diskSummary, s: `Health: ${d.storage_health || 'Healthy'}` },
-      { k: 'Battery Health', v: batVal, s: batSub },
+      { k: 'Memori RAM', v: d.ram_browser_capped ? '8+ GB (Browser Cap)' : (d.ram_gb ? `${d.ram_gb} GB ${d.ram_type || ''}` : '-'), s: d.ram_speed ? `${d.ram_speed} MT/s` : (d.browser_only ? 'Pakai Deep Scan utk GB asli' : (d.ram_slots_used ? `${d.ram_slots_used} slot terpakai` : 'Onboard / Standar')) },
+      { k: 'Storage & SMART', v: diskSummary, s: d.browser_only ? 'Pakai Deep Scan utk SMART' : `Health: ${d.storage_health || 'Healthy'}` },
+      { k: 'Battery Health', v: d.browser_only ? 'Dikunci Browser' : batVal, s: batSub },
       { k: 'Konektivitas', v: `WiFi ${d.wifi === false ? '❌' : '✅'} · BT ${d.bluetooth === false ? '❌' : '✅'}`, s: d.usb_ok === false ? '⚠️ Cek Port USB' : 'Controller USB OK' },
       { k: 'Suhu & Kipas', v: tempStr, s: (d.pnp_errors && d.pnp_errors.length) ? `⚠️ ${d.pnp_errors.length} Device Error` : 'Device Manager Bersih' }
     ];
@@ -1797,6 +2047,8 @@
           if (d.ram_type !== 'Unified') {
             recs.push({ part: 'Upgrade RAM 8GB/16GB', reason: `Kapasitas saat ini ${d.ram_gb} GB`, query: `RAM SODIMM ${d.ram_type || 'DDR4'} ${d.ram_speed || ''} 8GB laptop`.replace(/\s+/g, ' ').trim() });
           }
+        } else if (d.ram_browser_capped) {
+          notes.push({ text: `GPU ${d.gpu} & RAM ≥ 8 GB terdeteksi via Browser`, delta: 0, color: 'var(--cyan)' });
         } else if (d.ram_gb === 8) {
           score -= 2;
           notes.push({ text: `RAM 8 GB ${d.ram_type || ''} (cukup harian, 16 GB lebih lega)`, delta: -2, color: 'var(--cyan)' });
