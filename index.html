@@ -4,12 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ZanCheck — Laptop Inspector</title>
-<meta name="description" content="ZanCheck: Inspeksi laptop bekas lengkap. Dead pixel, keyboard, battery health, RAM, USB, WiFi. Skor total + verdict layak beli. Windows & MacBook.">
+<meta name="description" content="ZanCheck: Inspeksi laptop bekas lengkap. Dead pixel, keyboard, battery health, RAM, USB, WiFi, kipas. Skor total + verdict layak beli. Windows & MacBook.">
 <meta property="og:title" content="ZanCheck — Laptop Inspector">
-<meta property="og:description" content="Cek kondisi laptop bekas secara detail: layar, keyboard, baterai, RAM, port, WiFi. Skor + rekomendasi beli. Khas Zan.">
-<meta property="og:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png">
+<meta property="og:description" content="Cek kondisi laptop bekas secara detail: layar, keyboard, baterai, RAM, port, WiFi, kipas. Skor + rekomendasi beli. Khas Zan.">
+<meta property="og:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/og-share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/og-share.jpg">
 <style>
   :root { --bg: #09090B; --card: rgba(20,20,24,0.7); --border: rgba(255,255,255,0.08); --accent: #ff4d8d; --accent2: #ff8c42; --text: #f4f1ea; --muted: #9a9588; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -88,6 +91,17 @@ function calculateScore(data) {
   if (data.ram_gb && data.ram_gb < 8) { score -= 10; notes.push(`RAM: ${data.ram_gb} GB`); recs.push({part:'RAM', reason:`${data.ram_gb} GB`, spec:`RAM ${data.ram_type||'DDR4'} laptop ${data.model||''}`}); }
   if (data.storage_type === 'HDD') { score -= 8; recs.push({part:'Storage', reason:'HDD', spec:`SSD NVMe laptop ${data.model||''}`}); }
   if (data.wifi === false) { score -= 10; recs.push({part:'WiFi Card', reason:'Tidak terdeteksi', spec:`WiFi card laptop ${data.model||''}`}); }
+  if (data.fan_abnormal === true) {
+    score -= 10;
+    notes.push('Kipas / Cooling: abnormal atau suhu tinggi');
+    recs.push({
+      part: 'Kipas / Fan',
+      reason: 'Suhu tinggi atau sensor tidak normal',
+      spec: `fan laptop ${data.model||''} replacement atau cooling fan ${data.model||''}`
+    });
+  } else if (data.fan_detected === false) {
+    notes.push('Kipas: sensor tidak terdeteksi (normal di beberapa laptop)');
+  }
   score = Math.max(35, Math.min(98, Math.round(score)));
   document.getElementById('result').style.display = 'block';
   document.getElementById('final-score').textContent = score + '%';
