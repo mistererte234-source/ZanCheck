@@ -1042,10 +1042,202 @@
     box-shadow: 0 6px 20px rgba(255, 46, 147, 0.28);
   }
 
+  /* Full Spec Sheet & Executive A4 Print Report */
+  .spec-sheet-card {
+    margin-bottom: 22px;
+    border-color: rgba(255, 140, 55, 0.28);
+  }
+  .spec-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .spec-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .spec-sections-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 880px) {
+    .spec-sections-grid { grid-template-columns: 1fr; }
+  }
+  .spec-box {
+    background: rgba(0, 0, 0, 0.30);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px 17px;
+  }
+  .spec-box-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #ffb07a;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kv-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .kv-table tr + tr td {
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .kv-table td {
+    padding: 6px 0;
+    font-size: 0.8rem;
+    vertical-align: top;
+  }
+  .kv-table td.kv-k {
+    color: var(--muted);
+    width: 40%;
+    padding-right: 10px;
+    font-weight: 500;
+  }
+  .kv-table td.kv-v {
+    color: var(--text);
+    font-weight: 700;
+    word-break: break-word;
+  }
+  .sub-item-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  .sub-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+  .sub-item-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+  .mini-badge {
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .mini-badge.ded { background: rgba(255,46,147,0.2); color: #ff7ab8; border: 1px solid rgba(255,46,147,0.35); }
+  .mini-badge.int { background: rgba(56,189,248,0.16); color: var(--cyan); border: 1px solid rgba(56,189,248,0.32); }
+  .mini-badge.ok  { background: rgba(52,211,153,0.16); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .mini-badge.warn { background: rgba(251,191,36,0.18); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+  .mini-badge.bad { background: rgba(251,113,133,0.2); color: var(--red); border: 1px solid rgba(251,113,133,0.4); }
+  .health-bar-track {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 7px 0 10px;
+  }
+  .health-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s var(--ease);
+  }
+
+  /* Dedicated A4 Print Certificate (Hidden on screen, crisp on Print/Save as PDF) */
+  #print-report { display: none; }
+  @page { size: A4 portrait; margin: 11mm 12mm; }
   @media print {
-    .topbar, .nav-tabs, .dropzone, .agent-dl-box, #splash, .verdict-toggle { display: none !important; }
-    body { background: #fff; color: #000; }
-    .card { border: 1px solid #ccc; box-shadow: none; background: #fff; color: #000; break-inside: avoid; }
+    html, body {
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #111827 !important;
+      font-size: 11px !important;
+      line-height: 1.4 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .container, #splash, #toast, #deadpixel-overlay { display: none !important; }
+    #print-report {
+      display: block !important;
+      width: 100%;
+      color: #111827;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .pr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .pr-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pr-brand img { height: 38px; width: auto; }
+    .pr-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .pr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .pr-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      break-inside: avoid;
+    }
+    .pr-box h3 {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #be185d;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    .pr-table { width: 100%; border-collapse: collapse; }
+    .pr-table td { padding: 2.5px 0; font-size: 10px; vertical-align: top; }
+    .pr-table td.pk { color: #64748b; width: 40%; padding-right: 6px; }
+    .pr-table td.pv { color: #0f172a; font-weight: 600; }
+    .pr-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: #64748b;
+    }
   }
 </style>
 </head>
@@ -1074,9 +1266,10 @@
     <div class="topbar-right">
       <a href="#score-panel" class="live-score-pill" title="Lihat detail skor kelayakan">
         <span class="status-dot" id="header-dot"></span>
-        <span>Skor Kelayakan: <strong id="header-score">100%</strong> · <span id="header-verdict">SIAP CEK</span></span>
+        <span>Skor: <strong id="header-score">100%</strong> · <span id="header-verdict">SIAP CEK</span></span>
       </a>
-      <button class="btn btn-glass btn-sm" onclick="copyWaSummary()">Salin Laporan WA</button>
+      <button class="btn btn-glass btn-sm" onclick="copyWaSummary()">📲 Copy Spek WA</button>
+      <button class="btn btn-primary btn-sm" onclick="printSpecPdf()">📄 Simpan PDF</button>
     </div>
   </header>
 
@@ -1113,49 +1306,33 @@
 
   <!-- Hero: Hardware Agent + Live Score Verdict -->
   <div class="hero-grid">
-    <!-- Agent Hardware Auto-Scan & Instant Browser Scan -->
+    <!-- Agent Hardware Deep Auto-Sync -->
     <section class="card" id="agent-section">
       <div class="card-header">
         <div class="card-title">
           <div class="icon-box">⚡</div>
           <div>
-            <h2>Auto-Scan Spesifikasi &amp; Kesehatan Mesin</h2>
-            <div class="card-desc">Tanpa ribet save file atau upload JSON manual — pilih Scan Browser 1-Klik atau Deep Scan Auto-Sync!</div>
+            <h2>Deep Hardware Scanner (Spek Lengkap &amp; Kesehatan Mesin)</h2>
+            <div class="card-desc">Ekstrak detail asli sekelas HWiNFO/DxDiag: Model, Dual VGA, Tipe &amp; Part RAM, SMART SSD, Tipe &amp; Cycle Baterai</div>
           </div>
         </div>
         <button class="btn btn-glass btn-sm" id="clear-agent-btn" style="display:none" onclick="clearAgentData()">Reset Data</button>
       </div>
 
-      <div class="quick-scan-grid">
-        <!-- Mode 1: Pure Browser 1-Click -->
-        <div class="scan-mode-card">
-          <div>
-            <span class="scan-tag">100% Tanpa Terminal</span>
-            <div style="font-weight:800;font-size:0.95rem">⚡ Scan Cepat via Browser</div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-top:3px">
-              Sekali klik langsung baca <strong>GPU asli (WebGL)</strong>, thread CPU, OS, status cas baterai live &amp; layar tanpa keluar Chrome.
-            </div>
+      <div class="scan-mode-card highlight" style="margin-bottom:12px">
+        <div>
+          <span class="scan-tag pro">Otomatis · Tanpa Save File · Tanpa Upload JSON</span>
+          <div style="font-weight:800;font-size:1.02rem;margin-top:2px">🚀 Scan Jeroan Laptop Otomatis (Live Auto-Sync)</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;line-height:1.5">
+            1. Klik tombol di bawah (otomatis copy perintah) ➔ 2. Pencet <span class="kbd-step">Win + R</span> di keyboard ➔ 3. Tekan <span class="kbd-step">Ctrl + V</span> lalu <span class="kbd-step">Enter</span>.<br>
+            Dalam <strong>3–4 detik</strong>, seluruh spesifikasi detail laptop langsung tampil otomatis di halaman ini &amp; siap di-export ke <strong>Teks WA / PDF</strong>!
           </div>
-          <button class="btn btn-glass" style="width:100%;border-color:rgba(56,189,248,0.4);color:var(--cyan)" onclick="runBrowserQuickScan()">
-            ⚡ Scan Instan Sekarang (1 Klik)
-          </button>
         </div>
-
-        <!-- Mode 2: Live Auto-Sync Deep Scan (Zero Save File, Zero Upload) -->
-        <div class="scan-mode-card highlight">
-          <div>
-            <span class="scan-tag pro">Paling Akurat · Zero File</span>
-            <div style="font-weight:800;font-size:0.95rem">🚀 Deep Scan Auto-Sync</div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-top:3px">
-              Baca <strong>Battery Health %</strong>, <strong>Cycle Count</strong>, <strong>SMART SSD</strong> &amp; suhu kipas — hasil otomatis tembus ke tab ini!
-            </div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-primary" style="flex:1" id="btn-autosync-main" onclick="startLiveAutoSync('auto')">
-              🚀 Auto-Sync (<span id="detected-os-lbl">Windows</span>)
-            </button>
-            <button class="btn btn-glass btn-sm" id="btn-autosync-alt" title="Ganti OS" onclick="startLiveAutoSync('alt')">Mac</button>
-          </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn btn-primary" style="flex:1;padding:12px 18px;font-size:0.9rem" id="btn-autosync-main" onclick="startLiveAutoSync('auto')">
+            🚀 Copy &amp; Aktifkan Auto-Sync (<span id="detected-os-lbl">Windows</span>)
+          </button>
+          <button class="btn btn-glass" id="btn-autosync-alt" title="Copy untuk OS lain" onclick="startLiveAutoSync('alt')">Versi Mac</button>
         </div>
       </div>
 
@@ -1181,16 +1358,15 @@
           <button class="btn btn-glass btn-sm" onclick="document.getElementById('agent-file').click()">📂 Upload JSON</button>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-          <span style="font-size:0.72rem;color:var(--muted)">Contoh:</span>
-          <button class="btn btn-glass btn-sm" onclick="loadPreset('m2')">M2 Mulus</button>
-          <button class="btn btn-glass btn-sm" onclick="loadPreset('asus')">Baterai Drop</button>
+          <span style="font-size:0.72rem;color:var(--muted)">Contoh Spek Lengkap:</span>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('asus')">ASUS i7 Dual-VGA</button>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('m2')">MacBook Air M2</button>
           <button class="btn btn-glass btn-sm" onclick="loadPreset('kentang')">Laptop PR</button>
         </div>
       </div>
 
-      <!-- Populated Hardware Specs -->
-      <div id="specs-container" style="display:none">
-        <div class="specs-grid" id="specs-grid"></div>
+      <div id="specs-mini-banner" style="display:none;margin-top:12px;padding:11px 14px;border-radius:12px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.35);font-size:0.82rem">
+        ✅ <strong id="specs-loaded-name">Laptop</strong> berhasil dibaca lengkap! Lihat <strong>Lembar Spesifikasi Detail</strong> tepat di bawah untuk share Teks / PDF.
       </div>
     </section>
 
@@ -1201,10 +1377,10 @@
           <div class="icon-box">🎯</div>
           <div>
             <h2>Skor Total &amp; Verdict Beli</h2>
-            <div class="card-desc">Gabungan skor Agent JSON + tes layar, keyboard, audio &amp; fisik</div>
+            <div class="card-desc">Gabungan kondisi jeroan + tes layar, keyboard, audio &amp; fisik</div>
           </div>
         </div>
-        <button class="btn btn-glass btn-sm" onclick="window.print()">Cetak PDF</button>
+        <button class="btn btn-glass btn-sm" onclick="printSpecPdf()">📄 Cetak PDF A4</button>
       </div>
 
       <div class="score-wrap">
@@ -1235,6 +1411,30 @@
       </div>
     </section>
   </div>
+
+  <!-- FULL DETAILED HARDWARE SPECIFICATION SHEET -->
+  <section class="card spec-sheet-card" id="full-specs-section" style="display:none">
+    <div class="spec-toolbar">
+      <div class="card-title">
+        <div class="icon-box">📋</div>
+        <div>
+          <h2 id="spec-sheet-heading">Lembar Spesifikasi Detail &amp; Kesehatan Hardware</h2>
+          <div class="card-desc" id="spec-sheet-sub">Data lengkap siap dibagikan via WhatsApp, Marketplace, atau disimpan ke PDF A4</div>
+        </div>
+      </div>
+      <div class="spec-actions">
+        <label style="font-size:0.76rem;color:var(--muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:4px">
+          <input type="checkbox" id="mask-sn-toggle" onchange="if(appState.agentData){renderSpecs(appState.agentData)}" style="accent-color:#ff2e93">
+          🔒 Sensor Serial Number
+        </label>
+        <button class="btn btn-glass btn-sm" onclick="copyWaSummary()">📲 Copy Teks WA Lengkap</button>
+        <button class="btn btn-glass btn-sm" onclick="copyMarketplaceText()">🏪 Copy Iklan Jualan</button>
+        <button class="btn btn-primary btn-sm" onclick="printSpecPdf()">📄 Simpan / Cetak PDF A4</button>
+      </div>
+    </div>
+
+    <div class="spec-sections-grid" id="full-specs-grid"></div>
+  </section>
 
   <!-- Interactive Browser Tests -->
   <div class="modules-grid">
@@ -1447,6 +1647,9 @@
   </footer>
 </div>
 
+<!-- Dedicated Executive A4 Print / PDF Certificate -->
+<div id="print-report"></div>
+
 <!-- Fullscreen Dead Pixel Overlay -->
 <div id="deadpixel-overlay" onclick="nextDeadPixelColor()">
   <div class="dp-hud" id="dp-hud">
@@ -1652,87 +1855,192 @@
 
   /* ======================== PRESETS & AGENT JSON LOADER ======================== */
   const presets = {
-    m2: {
-      model: 'MacBook Air (Mac14,2)',
-      manufacturer: 'Apple',
-      serial: 'FVFXK928Q6L4',
-      os: 'macOS 15.2 (24C101)',
-      cpu: 'Apple M2',
-      cpu_cores: 8,
-      gpu: 'Apple M2 8-Core GPU',
-      ram_gb: 16,
-      ram_type: 'Unified',
+    asus: {
+      model: 'ASUS EXPERTBOOK P2451FB',
+      manufacturer: 'ASUSTeK COMPUTER INC.',
+      serial: 'M7NXCV23T381306',
+      motherboard: 'ASUSTeK COMPUTER INC. P2451FB',
+      bios: 'P2451FB.308 (2021-06-24)',
+      os: 'Microsoft Windows 11 Home Single Language (Build 26300)',
+      os_arch: '64-bit',
+      os_install_date: '2025-03-09',
+      cpu: 'Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz',
+      cpu_cores: 4,
+      cpu_threads: 8,
+      cpu_max_ghz: 2.3,
+      cpu_l2_mb: 1,
+      cpu_l3_mb: 8,
+      gpu: 'NVIDIA GeForce MX110 (2 GB VRAM) + Intel(R) UHD Graphics (1 GB VRAM)',
+      gpus: [
+        { name: 'NVIDIA GeForce MX110', kind: 'Dedicated / Discrete VGA', vram_mb: 2048, vram_gb: 2, shared_gb: 16, driver: '32.0.15.8228 (NVIDIA 582.28)', driver_date: '2026-01-20', temp_c: 48 },
+        { name: 'Intel(R) UHD Graphics', kind: 'Integrated GPU', vram_mb: 1024, vram_gb: 1, shared_gb: 16, driver: '30.0.101.1660', driver_date: '2022-03-18', temp_c: null }
+      ],
+      display: { resolution: '1920 x 1080', refresh_hz: 60, size_inch: 14.0, panel_id: 'CMN14E5', panel_brand: 'Innolux / Chi Mei' },
+      ram_gb: 32,
+      ram_type: 'DDR4',
+      ram_form_factor: 'SODIMM (Upgradeable)',
+      ram_channel: 'Dual Channel',
+      ram_speed: 2667,
+      ram_voltage: '1.2V',
+      ram_slots_used: 2,
+      ram_slots_total: 2,
+      ram_modules: [
+        { slot: 'ChannelA-DIMM0', size_gb: 16, type: 'DDR4', form_factor: 'SODIMM (Upgradeable)', speed: 2667, brand: 'Kingston', part: 'KCRXJ6-HYJ', voltage: '1.2V' },
+        { slot: 'ChannelB-DIMM0', size_gb: 16, type: 'DDR4', form_factor: 'SODIMM (Upgradeable)', speed: 2667, brand: 'SK Hynix', part: 'HMA82GS6JJR8N-VK', voltage: '1.2V' }
+      ],
       storage_type: 'NVMe',
       storage_health: 'Healthy',
-      disks: [{ model: 'APPLE SSD AP0512Z', type: 'NVMe', size_gb: 500, health: 'Healthy' }],
+      disks: [
+        { model: 'INTEL SSDPEKNU512GZ', type: 'NVMe', interface: 'PCIe NVMe', size_gb: 512, size_gib: 477, size_label: '512 GB (477 GiB)', health: 'Healthy', firmware: '002C' },
+        { model: 'Samsung SSD 870 EVO 1TB', type: 'SSD', interface: 'SATA III SSD', size_gb: 1000, size_gib: 932, size_label: '1 TB (932 GiB)', health: 'Healthy', firmware: 'SVT03B6Q' }
+      ],
       battery_present: true,
-      battery_health: 94,
-      battery_cycles: 86,
-      battery_condition: 'Normal',
+      battery_model: 'ASUS Battery',
+      battery_manufacturer: 'ASUSTeK',
+      battery_chemistry: 'Lithium-Ion (Li-Ion)',
+      battery_health: 56.8,
+      battery_wear_pct: 43.2,
+      battery_design_wh: 48,
+      battery_full_wh: 27.3,
+      battery_design_mwh: 48000,
+      battery_full_mwh: 27259,
+      battery_cycles: 2028,
+      battery_charge_pct: 69,
+      battery_charging_str: 'Mode Baterai (Tidak Dicharge)',
+      battery_is_charging: false,
+      battery_condition: 'Drop / Disarankan Ganti',
       wifi: true,
+      wifi_name: 'Intel(R) Wi-Fi 6 AX201 160MHz',
       bluetooth: true,
+      bluetooth_name: 'Intel(R) Wireless Bluetooth(R)',
+      lan: true,
+      lan_name: 'Intel(R) Ethernet Connection (10) I219-V',
+      webcam_name: 'USB2.0 HD UVC WebCam',
+      audio_name: 'Realtek High Definition Audio',
+      usb_ok: true,
+      pnp_errors: [],
+      fan_detected: true,
+      fan_abnormal: false,
+      max_temp_c: 48,
+      uptime_hours: 12.4,
+      timestamp: '2026-12-02 13:05:00',
+      agent: 'ZanCheck-Windows v3.1'
+    },
+    m2: {
+      model: 'MacBook Air 13-inch (Mac14,2)',
+      manufacturer: 'Apple Inc.',
+      serial: 'FVFXK928Q6L4',
+      bios: '11881.61.3',
+      os: 'macOS Sequoia 15.2 (Build 24C101)',
+      os_arch: 'arm64 (Apple Silicon)',
+      cpu: 'Apple M2 (8-Core CPU)',
+      cpu_cores: 8,
+      cpu_threads: 8,
+      gpu: 'Apple M2 Integrated 10-Core GPU',
+      gpus: [
+        { name: 'Apple M2 10-Core GPU', kind: 'Apple Unified GPU', vram_gb: 16, shared_gb: 16, driver: 'macOS Metal 3' }
+      ],
+      display: { resolution: '2560 x 1664 Liquid Retina', refresh_hz: 60, size_inch: 13.6, panel_brand: 'Apple Liquid Retina IPS' },
+      ram_gb: 16,
+      ram_type: 'LPDDR5 Unified',
+      ram_form_factor: 'Apple Silicon On-Package',
+      ram_channel: 'Dual Channel 128-bit',
+      ram_speed: 6400,
+      ram_slots_used: 1,
+      ram_slots_total: 1,
+      ram_modules: [
+        { slot: 'SoC Unified', size_gb: 16, type: 'LPDDR5', form_factor: 'On-Package', speed: 6400, brand: 'SK Hynix / Apple', part: 'Unified-16G' }
+      ],
+      storage_type: 'NVMe',
+      storage_health: 'Healthy',
+      disks: [
+        { model: 'APPLE SSD AP0512Z', type: 'NVMe', interface: 'Apple Fabric PCIe NVMe', size_gb: 512, size_gib: 477, size_label: '512 GB (477 GiB)', health: 'Healthy' }
+      ],
+      battery_present: true,
+      battery_model: 'bq40z651 Apple Smart Battery',
+      battery_manufacturer: 'Apple / Sunwoda',
+      battery_chemistry: 'Lithium-Polymer (Li-Po)',
+      battery_health: 94,
+      battery_wear_pct: 6,
+      battery_design_wh: 52.6,
+      battery_full_wh: 49.4,
+      battery_cycles: 86,
+      battery_charge_pct: 82,
+      battery_charging_str: 'Mode Baterai (Tidak Dicharge)',
+      battery_is_charging: false,
+      battery_condition: 'Sehat (Normal)',
+      wifi: true,
+      wifi_name: 'Apple AirPort Wi-Fi 6 (802.11ax)',
+      bluetooth: true,
+      bluetooth_name: 'Apple Bluetooth 5.3',
+      webcam_name: 'FaceTime HD 1080p Camera',
+      audio_name: 'MacBook Air Four-Speaker Sound System',
       usb_ok: true,
       pnp_errors: [],
       fan_detected: false,
       fan_abnormal: false,
-      agent: 'ZanCheck-macOS v2.0'
-    },
-    asus: {
-      model: 'ASUS ExpertBook B1400CEAE',
-      manufacturer: 'ASUSTeK COMPUTER INC.',
-      serial: 'M9NXCV012345',
-      os: 'Microsoft Windows 11 Pro (26100)',
-      cpu: '11th Gen Intel Core i5-1135G7',
-      cpu_cores: 4,
-      gpu: 'Intel Iris Xe Graphics',
-      ram_gb: 16,
-      ram_type: 'DDR4',
-      ram_speed: 3200,
-      storage_type: 'NVMe',
-      storage_health: 'Healthy',
-      disks: [{ model: 'WD PC SN530 512GB', type: 'NVMe', size_gb: 477, health: 'Healthy' }],
-      battery_present: true,
-      battery_health: 64.5,
-      battery_design_wh: 42,
-      battery_full_wh: 27.1,
-      battery_cycles: 485,
-      battery_condition: 'Replace Soon',
-      wifi: true,
-      bluetooth: true,
-      usb_ok: true,
-      pnp_errors: [],
-      fan_detected: true,
-      fan_abnormal: false,
-      max_temp_c: 56.0,
-      agent: 'ZanCheck-Windows v2.0'
+      timestamp: '2026-12-02 13:05:00',
+      agent: 'ZanCheck-macOS v3.1'
     },
     kentang: {
-      model: 'Lenovo IdeaPad 330-14IKB',
+      model: 'IdeaPad 330-14IKB (81G2)',
       manufacturer: 'LENOVO',
-      serial: 'PF19ABCD',
-      os: 'Microsoft Windows 10 Home',
-      cpu: 'Intel Core i3-7020U @ 2.30GHz',
+      serial: 'PF19ABCD99',
+      motherboard: 'LENOVO LNVNB161216',
+      bios: '7SCN26WW (2019-05-10)',
+      os: 'Microsoft Windows 10 Home (Build 19045)',
+      os_arch: '64-bit',
+      cpu: 'Intel(R) Core(TM) i3-7020U CPU @ 2.30GHz',
       cpu_cores: 2,
-      gpu: 'Intel HD Graphics 620',
+      cpu_threads: 4,
+      cpu_max_ghz: 2.3,
+      cpu_l3_mb: 3,
+      gpu: 'Intel(R) HD Graphics 620 (1 GB)',
+      gpus: [
+        { name: 'Intel(R) HD Graphics 620', kind: 'Integrated GPU', vram_mb: 1024, vram_gb: 1, shared_gb: 2, driver: '27.20.100.8681', driver_date: '2020-09-05' }
+      ],
+      display: { resolution: '1366 x 768', refresh_hz: 60, size_inch: 14.0, panel_id: 'BOE06A2', panel_brand: 'BOE Display' },
       ram_gb: 4,
       ram_type: 'DDR4',
+      ram_form_factor: 'Onboard + 1 Slot Kosong',
+      ram_channel: 'Single Channel',
       ram_speed: 2133,
+      ram_voltage: '1.2V',
+      ram_slots_used: 1,
+      ram_slots_total: 2,
+      ram_modules: [
+        { slot: 'DIMM 0 (Soldered)', size_gb: 4, type: 'DDR4', form_factor: 'Onboard', speed: 2133, brand: 'Micron', part: '4ATF51264HZ' }
+      ],
       storage_type: 'HDD',
       storage_health: 'Warning',
-      disks: [{ model: 'ST500LT012-1DG142', type: 'HDD', size_gb: 465, health: 'Warning' }],
+      disks: [
+        { model: 'Seagate ST500LT012-1DG142', type: 'HDD', interface: 'SATA HDD 5400 RPM', size_gb: 500, size_gib: 465, size_label: '500 GB (465 GiB)', health: 'Warning', temp_c: 47 }
+      ],
       battery_present: true,
+      battery_model: 'L16M2PB1',
+      battery_manufacturer: 'SMP / Lenovo',
+      battery_chemistry: 'Lithium-Ion (Li-Ion)',
       battery_health: 48.2,
+      battery_wear_pct: 51.8,
       battery_design_wh: 30,
       battery_full_wh: 14.5,
+      battery_design_mwh: 30000,
+      battery_full_mwh: 14460,
       battery_cycles: 790,
+      battery_charge_pct: 22,
+      battery_charging_str: 'Sedang Charging (AC Terpasang)',
+      battery_is_charging: true,
+      battery_condition: 'Drop / Disarankan Ganti',
       wifi: false,
+      wifi_name: 'Qualcomm Atheros QCA9377 (Error)',
       bluetooth: true,
       usb_ok: true,
-      pnp_errors: ['Network Controller'],
+      pnp_errors: ['Qualcomm Atheros Wireless Network Adapter'],
       fan_detected: true,
       fan_abnormal: true,
-      max_temp_c: 93.5,
-      agent: 'ZanCheck-Windows v2.0'
+      max_temp_c: 91,
+      timestamp: '2026-12-02 13:05:00',
+      agent: 'ZanCheck-Windows v3.1'
     }
   };
 
@@ -1740,6 +2048,8 @@
     appState.agentData = parsed;
     document.getElementById('clear-agent-btn').style.display = 'inline-flex';
     document.getElementById('chip-agent').className = 'chip-state ok';
+    document.getElementById('specs-mini-banner').style.display = 'block';
+    document.getElementById('specs-loaded-name').textContent = parsed.model || 'Laptop';
     stopLiveAutoSync();
     renderSpecs(parsed);
     recalculateAll();
@@ -1747,13 +2057,14 @@
   }
 
   function loadPreset(key) {
-    applyHardwareReport(presets[key], `Simulasi "${presets[key].model}" dimuat!`);
+    applyHardwareReport(presets[key], `Contoh spek lengkap "${presets[key].model}" dimuat!`);
   }
 
   function clearAgentData() {
     appState.agentData = null;
     document.getElementById('clear-agent-btn').style.display = 'none';
-    document.getElementById('specs-container').style.display = 'none';
+    document.getElementById('specs-mini-banner').style.display = 'none';
+    document.getElementById('full-specs-section').style.display = 'none';
     document.getElementById('agent-file').value = '';
     document.getElementById('chip-agent').className = 'chip-state';
     recalculateAll();
@@ -1801,98 +2112,11 @@
     if (f) readJsonFile(f);
   });
 
-  /* ======================== 1-CLICK PURE BROWSER QUICK SCAN ======================== */
-  function detectCleanGpu() {
-    try {
-      const c = document.createElement('canvas');
-      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
-      if (!gl) return 'WebGL Graphics';
-      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-      let raw = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-      if (!raw) return 'Integrated Graphics';
-      // Clean ANGLE(Vendor, GPU Model (0x...), Direct3D...) wrapper
-      const m = raw.match(/ANGLE \([^,]+,\s*([^,(]+)/i);
-      if (m && m[1]) return m[1].trim();
-      return raw.replace(/\s*\(0x[0-9a-f]+\).*/i, '').trim();
-    } catch {
-      return 'Integrated Graphics';
-    }
-  }
-
-  async function runBrowserQuickScan() {
-    const gpu = detectCleanGpu();
-    const threads = navigator.hardwareConcurrency || null;
-    const memApprox = navigator.deviceMemory || null; // Chromium caps at 8
-    const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
-    let osLabel = isMac ? 'macOS' : (/Win/i.test(navigator.platform || navigator.userAgent) ? 'Windows' : 'Desktop OS');
-    let archLabel = '';
-    let modelHint = isMac ? 'MacBook (Scan Browser)' : 'Windows Laptop (Scan Browser)';
-
-    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      try {
-        const hi = await navigator.userAgentData.getHighEntropyValues(['platform', 'platformVersion', 'architecture', 'bitness', 'model']);
-        if (hi.platform === 'Windows') {
-          const major = parseInt((hi.platformVersion || '0').split('.')[0], 10);
-          osLabel = major >= 13 ? 'Windows 11' : 'Windows 10';
-        } else if (hi.platform) {
-          osLabel = hi.platform + (hi.platformVersion ? ' ' + hi.platformVersion : '');
-        }
-        if (hi.architecture) archLabel = `${hi.architecture}${hi.bitness ? ' ' + hi.bitness + '-bit' : ''}`;
-        if (hi.model) modelHint = hi.model;
-      } catch {}
-    }
-
-    let batLevelPct = null;
-    let batCharging = null;
-    if (navigator.getBattery) {
-      try {
-        const b = await navigator.getBattery();
-        batLevelPct = Math.round(b.level * 100);
-        batCharging = b.charging;
-      } catch {}
-    }
-
-    let quotaGb = null;
-    if (navigator.storage && navigator.storage.estimate) {
-      try {
-        const est = await navigator.storage.estimate();
-        if (est.quota) quotaGb = Math.round(est.quota / (1024 ** 3));
-      } catch {}
-    }
-
-    const report = {
-      model: modelHint,
-      manufacturer: isMac ? 'Apple' : 'Browser WebAPI',
-      os: [osLabel, archLabel].filter(Boolean).join(' · '),
-      cpu: threads ? `CPU ${threads} Logical Threads` : 'Processor Terdeteksi',
-      cpu_threads: threads,
-      gpu: gpu,
-      ram_gb: memApprox,
-      ram_browser_capped: memApprox === 8,
-      storage_type: 'SSD',
-      storage_health: 'Healthy',
-      disks: quotaGb ? [{ model: 'Browser Storage Quota', type: 'SSD', size_gb: quotaGb, health: 'Healthy' }] : [],
-      battery_present: true,
-      battery_health: null,
-      battery_condition: batLevelPct != null ? `Isi ${batLevelPct}% · ${batCharging ? 'Sedang Cas ⚡' : 'Mode Baterai'}` : 'Klik Deep Scan buat Health %',
-      wifi: navigator.onLine !== false,
-      bluetooth: true,
-      usb_ok: true,
-      pnp_errors: [],
-      fan_detected: false,
-      fan_abnormal: false,
-      browser_only: true,
-      agent: 'ZanCheck-BrowserInstant'
-    };
-
-    applyHardwareReport(report, '⚡ Scan Instan Browser selesai! Klik Deep Scan kalau mau baca Battery Health %.');
-  }
-
   /* ======================== ZERO-FILE LIVE AUTO-SYNC ======================== */
   const visitorIsMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
   (function initOsButtons() {
     document.getElementById('detected-os-lbl').textContent = visitorIsMac ? 'macOS' : 'Windows';
-    document.getElementById('btn-autosync-alt').textContent = visitorIsMac ? 'Win' : 'Mac';
+    document.getElementById('btn-autosync-alt').textContent = visitorIsMac ? 'Versi Win' : 'Versi Mac';
   })();
 
   let syncPollTimer = null;
@@ -1971,44 +2195,201 @@
     return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
+  function formatSerial(sn) {
+    if (!sn) return '-';
+    const mask = document.getElementById('mask-sn-toggle') && document.getElementById('mask-sn-toggle').checked;
+    const s = String(sn).trim();
+    if (!mask || s.length <= 5) return s;
+    return s.slice(0, 3) + '••••' + s.slice(-3);
+  }
+
+  function kvRowsHtml(rows) {
+    return `<table class="kv-table">${rows.filter(Boolean).map(([k, v]) => `
+      <tr><td class="kv-k">${escHtml(k)}</td><td class="kv-v">${v}</td></tr>
+    `).join('')}</table>`;
+  }
+
   function renderSpecs(d) {
-    const box = document.getElementById('specs-container');
-    const grid = document.getElementById('specs-grid');
-    box.style.display = 'block';
+    const sec = document.getElementById('full-specs-section');
+    const grid = document.getElementById('full-specs-grid');
+    sec.style.display = 'block';
 
-    const diskSummary = Array.isArray(d.disks) && d.disks.length
-      ? d.disks.map(x => `${x.type} ${x.size_gb ? x.size_gb + 'GB' : ''}`).join(', ')
-      : (d.storage_type || 'Unknown');
+    document.getElementById('spec-sheet-heading').textContent = `Spesifikasi Lengkap: ${d.model || 'Laptop'}`;
+    document.getElementById('spec-sheet-sub').textContent = `Sumber: ${d.agent || 'ZanCheck Agent'} · Diambil: ${d.timestamp || 'Baru saja'}`;
 
-    const batVal = d.battery_present === false
-      ? 'Tanpa Baterai'
-      : (d.battery_health != null ? `${d.battery_health}%` : 'Tidak Terbaca');
+    // 1. System & Motherboard
+    const sysHtml = kvRowsHtml([
+      ['Merk / Pabrikan', escHtml(d.manufacturer || '-')],
+      ['Model & Tipe', `<strong>${escHtml(d.model || '-')}</strong>`],
+      ['Serial Number (SN)', `<code>${escHtml(formatSerial(d.serial))}</code>`],
+      d.motherboard ? ['Motherboard', escHtml(d.motherboard)] : null,
+      d.bios ? ['Versi BIOS / Firmware', escHtml(d.bios)] : null,
+      ['Sistem Operasi', escHtml([d.os, d.os_arch].filter(Boolean).join(' · ') || '-')],
+      (d.os_install_date || d.uptime_hours != null)
+        ? ['Install OS / Uptime', escHtml([d.os_install_date ? `Install: ${d.os_install_date}` : null, d.uptime_hours != null ? `Uptime: ${d.uptime_hours} jam` : null].filter(Boolean).join(' · '))]
+        : null
+    ]);
 
-    const batSub = [
-      d.battery_cycles != null ? `${d.battery_cycles} cycle` : null,
-      (d.battery_full_wh && d.battery_design_wh) ? `${d.battery_full_wh}/${d.battery_design_wh} Wh` : (d.battery_design_wh ? `${d.battery_design_wh} Wh` : null)
-    ].filter(Boolean).join(' · ') || (d.battery_condition || 'Cek manual');
+    // 2. Processor (CPU) + Display Panel
+    const disp = d.display || {};
+    const dispStr = [
+      disp.size_inch ? `${disp.size_inch}"` : null,
+      disp.resolution || null,
+      disp.refresh_hz ? `${disp.refresh_hz} Hz` : null
+    ].filter(Boolean).join(' · ') || 'Cek di Modul Layar';
+    const panelStr = [disp.panel_brand, disp.panel_id ? `(${disp.panel_id})` : null].filter(Boolean).join(' ') || '-';
 
-    const tempStr = d.max_temp_c != null ? `${d.max_temp_c}°C` : (d.fan_abnormal ? 'Abnormal' : 'Normal / OS Managed');
+    const cpuDispHtml = kvRowsHtml([
+      ['Prosesor (CPU)', escHtml(d.cpu || '-')],
+      ['Core / Thread', escHtml(d.cpu_cores ? `${d.cpu_cores} Physical Cores / ${d.cpu_threads || d.cpu_cores} Logical Threads` : '-')],
+      (d.cpu_max_ghz || d.cpu_l3_mb)
+        ? ['Clock & Cache', escHtml([d.cpu_max_ghz ? `Base/Max ${d.cpu_max_ghz} GHz` : null, d.cpu_l3_mb ? `L3 Cache ${d.cpu_l3_mb} MB` : null].filter(Boolean).join(' · '))]
+        : null,
+      ['Layar Internal', escHtml(dispStr)],
+      ['Panel Monitor', escHtml(panelStr)]
+    ]);
 
-    const items = [
-      { k: 'Model Unit', v: d.model || 'Laptop', s: d.serial ? `SN: ${d.serial}` : (d.manufacturer || '-') },
-      { k: 'Prosesor (CPU)', v: d.cpu || '-', s: d.cpu_cores ? `${d.cpu_cores} Core${d.cpu_threads ? ' / ' + d.cpu_threads + ' Thread' : ''}` : (d.os || '') },
-      { k: 'Grafis (GPU)', v: d.gpu || 'Integrated', s: d.os || '-' },
-      { k: 'Memori RAM', v: d.ram_browser_capped ? '8+ GB (Browser Cap)' : (d.ram_gb ? `${d.ram_gb} GB ${d.ram_type || ''}` : '-'), s: d.ram_speed ? `${d.ram_speed} MT/s` : (d.browser_only ? 'Pakai Deep Scan utk GB asli' : (d.ram_slots_used ? `${d.ram_slots_used} slot terpakai` : 'Onboard / Standar')) },
-      { k: 'Storage & SMART', v: diskSummary, s: d.browser_only ? 'Pakai Deep Scan utk SMART' : `Health: ${d.storage_health || 'Healthy'}` },
-      { k: 'Battery Health', v: d.browser_only ? 'Dikunci Browser' : batVal, s: batSub },
-      { k: 'Konektivitas', v: `WiFi ${d.wifi === false ? '❌' : '✅'} · BT ${d.bluetooth === false ? '❌' : '✅'}`, s: d.usb_ok === false ? '⚠️ Cek Port USB' : 'Controller USB OK' },
-      { k: 'Suhu & Kipas', v: tempStr, s: (d.pnp_errors && d.pnp_errors.length) ? `⚠️ ${d.pnp_errors.length} Device Error` : 'Device Manager Bersih' }
-    ];
+    // 3. Detailed VGA / GPUs (Every single GPU!)
+    const gpuArr = Array.isArray(d.gpus) && d.gpus.length ? d.gpus : [{ name: d.gpu || 'Integrated Graphics', kind: 'Graphics Adapter' }];
+    const gpuCardsHtml = gpuArr.map(g => {
+      const isDed = /Dedicated|Discrete/i.test(g.kind || '');
+      const vramDetail = g.vram_mb >= 512
+        ? `${g.vram_mb} MB (${g.vram_gb} GB) Dedicated VRAM`
+        : (g.vram_gb ? `${g.vram_gb} GB VRAM` : 'Shared Memory');
+      const sharedDetail = g.shared_gb ? `Shared System: ${g.shared_gb} GB` : null;
+      const drvDetail = g.driver ? `Driver: ${g.driver}${g.driver_date ? ' (' + g.driver_date + ')' : ''}` : null;
+      const tmpDetail = (g.temp_c != null && g.temp_c > 0) ? `Suhu GPU: ${g.temp_c}°C` : null;
+      return `
+        <div class="sub-item-card">
+          <div class="sub-item-head">
+            <span>${escHtml(g.name)}</span>
+            <span class="mini-badge ${isDed ? 'ded' : 'int'}">${escHtml(g.kind || (isDed ? 'Dedicated VGA' : 'Integrated GPU'))}</span>
+          </div>
+          <div class="sub-item-meta">
+            <strong>${escHtml(vramDetail)}</strong>${sharedDetail ? ' · ' + escHtml(sharedDetail) : ''}<br>
+            ${[drvDetail, tmpDetail].filter(Boolean).map(escHtml).join(' · ') || 'Status: Aktif & Normal'}
+          </div>
+        </div>
+      `;
+    }).join('');
 
-    grid.innerHTML = items.map(it => `
-      <div class="spec-tile">
-        <div class="k">${escHtml(it.k)}</div>
-        <div class="v">${escHtml(it.v)}</div>
-        <div class="s">${escHtml(it.s)}</div>
+    // 4. Detailed RAM (Type, Form Factor, Channel, Slots & Per-Module!)
+    const slotStr = (d.ram_slots_used != null && d.ram_slots_total != null)
+      ? `${d.ram_slots_used} dari ${d.ram_slots_total} Slot Terpakai${d.ram_slots_total > d.ram_slots_used ? ' (Ada ' + (d.ram_slots_total - d.ram_slots_used) + ' slot kosong!)' : ' (Penuh)'}`
+      : (d.ram_slots_used ? `${d.ram_slots_used} Keping` : '-');
+
+    const ramSummaryHtml = kvRowsHtml([
+      ['Total Kapasitas', `<strong>${escHtml(d.ram_gb ? d.ram_gb + ' GB' : '-')}</strong> ${escHtml(d.ram_type || '')}${d.ram_speed ? ' @ ' + escHtml(d.ram_speed) + ' MT/s' : ''}`],
+      ['Tipe & Form Factor', escHtml([d.ram_type || 'RAM', d.ram_form_factor || null].filter(Boolean).join(' · '))],
+      ['Channel & Voltase', escHtml([d.ram_channel || null, d.ram_voltage || null].filter(Boolean).join(' · ') || '-')],
+      ['Konfigurasi Slot', escHtml(slotStr)]
+    ]);
+
+    const ramModsHtml = Array.isArray(d.ram_modules) && d.ram_modules.length
+      ? d.ram_modules.map(m => `
+          <div class="sub-item-card">
+            <div class="sub-item-head">
+              <span>${escHtml(m.slot)}: ${escHtml(m.size_gb)} GB ${escHtml(m.type || d.ram_type || '')}${m.speed ? '-' + escHtml(m.speed) : ''}</span>
+              <span class="mini-badge int">${escHtml(m.brand || 'OEM')}</span>
+            </div>
+            <div class="sub-item-meta">Part Number: <code>${escHtml(m.part || '-')}</code>${m.form_factor ? ' · ' + escHtml(m.form_factor) : ''}${m.voltage ? ' · ' + escHtml(m.voltage) : ''}</div>
+          </div>
+        `).join('')
+      : '';
+
+    // 5. Storage Drives & SMART Health
+    const diskCardsHtml = Array.isArray(d.disks) && d.disks.length
+      ? d.disks.map(dk => {
+          const isHealthy = !dk.health || dk.health === 'Healthy' || dk.health === 'OK';
+          const szStr = dk.size_label || (dk.size_gb ? `${dk.size_gb} GB` : '-');
+          const extra = [
+            dk.interface || dk.type,
+            `Kapasitas: ${szStr}`,
+            dk.firmware ? `FW: ${dk.firmware}` : null,
+            dk.temp_c != null ? `Suhu: ${dk.temp_c}°C` : null,
+            dk.wear_pct != null ? `Wear: ${dk.wear_pct}%` : null
+          ].filter(Boolean).join(' · ');
+          return `
+            <div class="sub-item-card">
+              <div class="sub-item-head">
+                <span>${escHtml(dk.model || 'Storage Drive')}</span>
+                <span class="mini-badge ${isHealthy ? 'ok' : 'bad'}">SMART: ${escHtml(dk.health || 'Healthy')}</span>
+              </div>
+              <div class="sub-item-meta">${escHtml(extra)}</div>
+            </div>
+          `;
+        }).join('')
+      : kvRowsHtml([['Tipe Storage', escHtml(d.storage_type || '-')], ['Status SMART', escHtml(d.storage_health || 'Healthy')]]);
+
+    // 6. Complete Battery Health, Chemistry, mWh/Wh, Cycles & Real-Time Charging State
+    let batHtml = '';
+    if (d.battery_present === false) {
+      batHtml = kvRowsHtml([['Status Baterai', '<span style="color:var(--red)">Baterai Tidak Terdeteksi / Dilepas</span>']]);
+    } else {
+      const bh = typeof d.battery_health === 'number' ? d.battery_health : null;
+      const barColor = bh == null ? 'var(--cyan)' : (bh >= 80 ? 'var(--green)' : bh >= 65 ? 'var(--amber)' : 'var(--red)');
+      const barBar = bh != null ? `<div class="health-bar-track"><div class="health-bar-fill" style="width:${Math.min(100, bh)}%;background:${barColor}"></div></div>` : '';
+      const designStr = d.battery_design_mwh ? `${d.battery_design_mwh.toLocaleString('id-ID')} mWh (${d.battery_design_wh} Wh)` : (d.battery_design_wh ? `${d.battery_design_wh} Wh` : '-');
+      const fullStr   = d.battery_full_mwh   ? `${d.battery_full_mwh.toLocaleString('id-ID')} mWh (${d.battery_full_wh} Wh)`   : (d.battery_full_wh   ? `${d.battery_full_wh} Wh`   : '-');
+      const liveState = [
+        d.battery_charge_pct != null ? `Terisi ${d.battery_charge_pct}%` : null,
+        d.battery_charging_str || null
+      ].filter(Boolean).join(' · ') || '-';
+
+      batHtml = barBar + kvRowsHtml([
+        ['Model & Pabrikan', escHtml([d.battery_model || 'Internal Battery', d.battery_manufacturer ? `(${d.battery_manufacturer})` : null].filter(Boolean).join(' '))],
+        ['Tipe Kimia Baterai', escHtml(d.battery_chemistry || 'Lithium-Ion / Polymer')],
+        ['Battery Health', bh != null ? `<span style="color:${barColor};font-size:0.92rem">${bh}%</span> (Keausan / Wear: ${d.battery_wear_pct != null ? d.battery_wear_pct + '%' : (100 - bh).toFixed(1) + '%'})` : 'Tidak Terbaca'],
+        ['Kapasitas Pabrik', escHtml(designStr)],
+        ['Kapasitas Sekarang', escHtml(fullStr)],
+        ['Cycle Count', escHtml(d.battery_cycles != null ? `${d.battery_cycles.toLocaleString('id-ID')} Siklus` : 'Tidak disupport sensor OEM')],
+        ['Status Real-Time', `<strong>${escHtml(liveState)}</strong>`]
+      ]);
+    }
+
+    // 7. Network, Webcam, Audio & Device Manager
+    const pnpStr = (Array.isArray(d.pnp_errors) && d.pnp_errors.length > 0)
+      ? `<span style="color:var(--amber)">⚠️ Error: ${escHtml(d.pnp_errors.join(', '))}</span>`
+      : '<span style="color:var(--green)">✅ Bersih (Semua Driver & Hardware OK)</span>';
+
+    const connHtml = kvRowsHtml([
+      ['Wi-Fi Wireless', d.wifi === false ? '<span style="color:var(--red)">❌ Bermasalah / Tidak Terbaca</span>' : `✅ ${escHtml(d.wifi_name || 'Wi-Fi Normal')}`],
+      ['Bluetooth', d.bluetooth === false ? '<span style="color:var(--amber)">⚠️ Tidak Terbaca</span>' : `✅ ${escHtml(d.bluetooth_name || 'Bluetooth Aktif')}`],
+      d.lan_name ? ['LAN / Ethernet', `✅ ${escHtml(d.lan_name)}`] : null,
+      ['Webcam Internal', escHtml(d.webcam_name || 'Cek di Modul Kamera')],
+      ['Audio / Sound', escHtml(d.audio_name || 'Cek di Modul Speaker')],
+      ['Device Manager', pnpStr]
+    ]);
+
+    grid.innerHTML = `
+      <div class="spec-box">
+        <div class="spec-box-title"><span>💻 Identitas Unit, Motherboard &amp; OS</span></div>
+        ${sysHtml}
       </div>
-    `).join('');
+      <div class="spec-box">
+        <div class="spec-box-title"><span>🧠 Prosesor (CPU) &amp; Panel Layar</span></div>
+        ${cpuDispHtml}
+      </div>
+      <div class="spec-box">
+        <div class="spec-box-title"><span>🎮 Kartu Grafis / VGA (${gpuArr.length} Adapter)</span></div>
+        ${gpuCardsHtml}
+      </div>
+      <div class="spec-box">
+        <div class="spec-box-title"><span>🔋 Kesehatan, Tipe &amp; Kapasitas Baterai</span></div>
+        ${batHtml}
+      </div>
+      <div class="spec-box">
+        <div class="spec-box-title"><span>🧬 Memori RAM &amp; Rincian Tiap Slot</span></div>
+        ${ramSummaryHtml}
+        ${ramModsHtml}
+      </div>
+      <div class="spec-box">
+        <div class="spec-box-title"><span>💾 Storage Drive &amp; SMART (${Array.isArray(d.disks) ? d.disks.length : 1} Drive)</span></div>
+        ${diskCardsHtml}
+        <div style="margin-top:12px" class="spec-box-title"><span>📡 Konektivitas, Kamera &amp; Driver</span></div>
+        ${connHtml}
+      </div>
+    `;
   }
 
   /* ======================== SMART SCORING ENGINE ======================== */
@@ -2253,24 +2634,236 @@
   function copyWaSummary() {
     const c = appState.lastComputed || { score: 100, verdict: 'SIAP INSPEKSI', notes: [], recs: [] };
     const d = appState.agentData;
-    const lines = [
-      `*LAPORAN INSPEKSI ZANCHECK* 💻`,
-      d ? `Unit: *${d.model}* (${d.cpu || '-'} / ${d.ram_gb || '-'}GB / ${d.storage_type || '-'})` : `Unit: Inspeksi Manual`,
-      `Skor Kelayakan: *${c.score}% — ${c.verdict}*`,
-      ``
-    ];
+    const lines = [`*LAPORAN SPESIFIKASI & INSPEKSI ZANCHECK* 💻`];
+
+    if (d) {
+      const disp = d.display || {};
+      const dispTxt = [disp.size_inch ? `${disp.size_inch}"` : null, disp.resolution, disp.refresh_hz ? `${disp.refresh_hz}Hz` : null, disp.panel_brand].filter(Boolean).join(' · ');
+      lines.push(
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `*IDENTITAS & SPESIFIKASI LENGKAP*`,
+        `• *Merk / Model:* ${d.manufacturer ? d.manufacturer + ' — ' : ''}${d.model || '-'}`,
+        `• *Serial Number:* ${formatSerial(d.serial)}`,
+        d.motherboard ? `• *Motherboard:* ${d.motherboard}` : null,
+        d.bios ? `• *BIOS:* ${d.bios}` : null,
+        `• *OS:* ${[d.os, d.os_arch].filter(Boolean).join(' · ') || '-'}`,
+        `• *Prosesor (CPU):* ${d.cpu || '-'}${d.cpu_cores ? ` (${d.cpu_cores}C/${d.cpu_threads || d.cpu_cores}T${d.cpu_max_ghz ? ' · ' + d.cpu_max_ghz + 'GHz' : ''}${d.cpu_l3_mb ? ' · L3 ' + d.cpu_l3_mb + 'MB' : ''})` : ''}`
+      );
+
+      const gpus = Array.isArray(d.gpus) && d.gpus.length ? d.gpus : [{ name: d.gpu || 'Integrated' }];
+      gpus.forEach((g, idx) => {
+        const vr = g.vram_mb >= 512 ? `${g.vram_mb} MB (${g.vram_gb} GB) VRAM` : (g.vram_gb ? `${g.vram_gb} GB` : 'Shared');
+        lines.push(`• *VGA ${idx + 1} (${g.kind || 'GPU'}):* ${g.name} — ${vr}${g.shared_gb ? ` + Shared ${g.shared_gb}GB` : ''}`);
+      });
+
+      if (dispTxt) lines.push(`• *Layar:* ${dispTxt}${disp.panel_id ? ` (${disp.panel_id})` : ''}`);
+
+      const ramSlotInfo = (d.ram_slots_used != null && d.ram_slots_total != null) ? `${d.ram_slots_used}/${d.ram_slots_total} Slot` : '';
+      lines.push(`• *Memori RAM:* ${d.ram_gb || '-'} GB ${d.ram_type || ''}${d.ram_speed ? ' @ ' + d.ram_speed + ' MT/s' : ''} (${[d.ram_channel, d.ram_form_factor, ramSlotInfo].filter(Boolean).join(' · ')})`);
+      if (Array.isArray(d.ram_modules) && d.ram_modules.length) {
+        d.ram_modules.forEach(m => {
+          lines.push(`   ◦ _${m.slot}:_ ${m.size_gb}GB ${m.type || ''}${m.speed ? '-' + m.speed : ''} · ${m.brand || 'OEM'} (${m.part || '-'})`);
+        });
+      }
+
+      if (Array.isArray(d.disks) && d.disks.length) {
+        d.disks.forEach((dk, idx) => {
+          lines.push(`• *Storage ${idx + 1}:* ${dk.model} — ${dk.interface || dk.type} · ${dk.size_label || (dk.size_gb + 'GB')} [SMART: ${dk.health || 'Healthy'}]`);
+        });
+      }
+
+      if (d.battery_present === false) {
+        lines.push(`• *Baterai:* Tidak Terdeteksi / Dilepas`);
+      } else {
+        lines.push(
+          `• *Baterai:* ${d.battery_model || 'Internal'} (${d.battery_manufacturer || '-'} · ${d.battery_chemistry || 'Li-Ion'})`,
+          `   ◦ _Health:_ *${d.battery_health != null ? d.battery_health + '%' : '-'}* (Wear: ${d.battery_wear_pct != null ? d.battery_wear_pct + '%' : '-'})`,
+          `   ◦ _Kapasitas:_ ${d.battery_full_wh || '-'} Wh dari ${d.battery_design_wh || '-'} Wh${d.battery_cycles != null ? ' · ' + d.battery_cycles + ' Cycle' : ''}`,
+          `   ◦ _Status Saat Cek:_ ${d.battery_charge_pct != null ? d.battery_charge_pct + '% · ' : ''}${d.battery_charging_str || '-'}`
+        );
+      }
+
+      lines.push(
+        `• *Wi-Fi / BT:* ${d.wifi_name || (d.wifi ? 'Normal' : 'Error')} · BT ${d.bluetooth ? 'Aktif' : 'Off'}`,
+        d.webcam_name ? `• *Kamera & Audio:* ${d.webcam_name} · ${d.audio_name || '-'}` : null
+      );
+    }
+
+    lines.push(
+      `━━━━━━━━━━━━━━━━━━━━━━`,
+      `*SKOR KELAYAKAN:* *${c.score}% — ${c.verdict}*`
+    );
+
     if (c.notes.length) {
-      lines.push(`*Catatan Pengecekan:*`);
-      c.notes.forEach(n => lines.push(`${n.delta < 0 ? '⚠️' : '✅'} ${n.text} (${n.delta === 0 ? 'OK' : n.delta})`));
-      lines.push(``);
+      lines.push(``, `*Catatan Hasil Inspeksi:*`);
+      c.notes.forEach(n => lines.push(`${n.delta < 0 ? '⚠️' : '✅'} ${n.text}${n.delta < 0 ? ` (${n.delta})` : ''}`));
     }
     if (c.recs.length) {
-      lines.push(`*Estimasi Part Perlu Diganti:*`);
+      lines.push(``, `*Rekomendasi Sparepart:*`);
       c.recs.forEach(r => lines.push(`🔧 ${r.part} — ${r.reason}`));
-      lines.push(``);
     }
-    lines.push(`Dicek pakai ZanCheck · https://zancheck.zandev.id`);
-    copyText(lines.join('\n'), 'Ringkasan laporan siap tempel ke WhatsApp!');
+    lines.push(``, `Dicek via *ZanCheck* · https://zancheck.zandev.id`);
+    copyText(lines.filter(x => x !== null).join('\n'), '📲 Teks spesifikasi lengkap siap tempel ke WhatsApp!');
+  }
+
+  function copyMarketplaceText() {
+    const d = appState.agentData;
+    if (!d) {
+      showToast('Scan laptop dulu biar deskripsi jualan otomatis keisi spek lengkap!');
+      return;
+    }
+    const c = appState.lastComputed || { score: 100, verdict: 'LAYAK SIKAT!' };
+    const disp = d.display || {};
+    const gpus = Array.isArray(d.gpus) && d.gpus.length ? d.gpus : [{ name: d.gpu || 'Integrated' }];
+    const disks = Array.isArray(d.disks) && d.disks.length ? d.disks : [];
+
+    const lines = [
+      `DIJUAL LAPTOP: ${d.model || 'Laptop'}`,
+      `Kondisi Terverifikasi ZanCheck — Skor: ${c.score}% (${c.verdict})`,
+      ``,
+      `SPESIFIKASI LENGKAP:`,
+      `- Merk / Tipe: ${d.manufacturer || ''} ${d.model || ''}`.trim(),
+      `- Prosesor: ${d.cpu || '-'}${d.cpu_cores ? ` (${d.cpu_cores} Core / ${d.cpu_threads || d.cpu_cores} Thread)` : ''}`,
+      ...gpus.map(g => `- VGA (${g.kind || 'GPU'}): ${g.name}${g.vram_mb >= 512 ? ` (${g.vram_gb} GB Dedicated VRAM)` : ''}`),
+      `- RAM: ${d.ram_gb || '-'} GB ${d.ram_type || ''}${d.ram_speed ? ` ${d.ram_speed}MHz` : ''} (${[d.ram_channel, d.ram_form_factor].filter(Boolean).join(', ')})`,
+      ...(Array.isArray(d.ram_modules) ? d.ram_modules.map(m => `  * ${m.slot}: ${m.size_gb}GB ${m.brand || ''} (${m.part || '-'})`) : []),
+      ...disks.map(dk => `- Storage: ${dk.model} — ${dk.interface || dk.type} ${dk.size_label || (dk.size_gb + 'GB')} (SMART: ${dk.health || 'Healthy'})`),
+      `- Layar: ${[disp.size_inch ? disp.size_inch + ' Inch' : null, disp.resolution, disp.refresh_hz ? disp.refresh_hz + 'Hz' : null, disp.panel_brand].filter(Boolean).join(' · ') || 'Normal'}`,
+      `- Baterai: Health ${d.battery_health != null ? d.battery_health + '%' : '-'} (${d.battery_full_wh || '-'} / ${d.battery_design_wh || '-'} Wh${d.battery_cycles != null ? `, Cycle ${d.battery_cycles}` : ''}, Tipe ${d.battery_chemistry || 'Li-Ion'})`,
+      `- Konektivitas: ${d.wifi_name || 'Wi-Fi'}, Bluetooth, ${d.webcam_name || 'Webcam'}, ${d.audio_name || 'Audio'}`,
+      `- OS: ${d.os || '-'}`,
+      `- Serial Number: ${formatSerial(d.serial)}`,
+      ``,
+      `Hasil Cek ZanCheck (https://zancheck.zandev.id)`
+    ];
+    copyText(lines.join('\n'), '🏪 Format deskripsi iklan Marketplace berhasil disalin!');
+  }
+
+  function buildPrintCertificate() {
+    const pr = document.getElementById('print-report');
+    const d = appState.agentData || {};
+    const c = appState.lastComputed || { score: 100, verdict: 'SIAP INSPEKSI', notes: [], recs: [] };
+    const disp = d.display || {};
+    const gpus = Array.isArray(d.gpus) && d.gpus.length ? d.gpus : (d.gpu ? [{ name: d.gpu, kind: 'GPU' }] : []);
+    const disks = Array.isArray(d.disks) ? d.disks : [];
+    const mods = Array.isArray(d.ram_modules) ? d.ram_modules : [];
+
+    const pRow = (k, v) => `<tr><td class="pk">${escHtml(k)}</td><td class="pv">${v}</td></tr>`;
+    const scoreColor = c.score >= 86 ? '#059669' : c.score >= 70 ? '#d97706' : '#e11d48';
+
+    pr.innerHTML = `
+      <div class="pr-header">
+        <div class="pr-brand">
+          <img src="./logo.png" alt="ZanCheck">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a">LAPORAN SPESIFIKASI &amp; SERTIFIKAT INSPEKSI LAPTOP</div>
+            <div style="font-size:10px;color:#64748b">ZanCheck Hardware Diagnostic Suite · https://zancheck.zandev.id</div>
+          </div>
+        </div>
+        <div style="text-align:right;font-size:9.5px;color:#475569">
+          <div><strong>Tanggal Cetak:</strong> ${escHtml(new Date().toLocaleString('id-ID'))}</div>
+          <div><strong>Sumber Agent:</strong> ${escHtml(d.agent || 'Manual Check')}</div>
+        </div>
+      </div>
+
+      <div class="pr-banner">
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700">Unit Diinspeksi</div>
+          <div style="font-size:16px;font-weight:800;color:#0f172a">${escHtml(d.model || 'Inspeksi Manual (Belum Scan Agent)')}</div>
+          <div style="font-size:10px;color:#475569">Pabrikan: ${escHtml(d.manufacturer || '-')} · SN: <strong>${escHtml(formatSerial(d.serial))}</strong></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:24px;font-weight:800;color:${scoreColor};line-height:1">${c.score}%</div>
+          <div style="font-size:10.5px;font-weight:800;color:${scoreColor};margin-top:2px">${escHtml(c.verdict)}</div>
+        </div>
+      </div>
+
+      <div class="pr-grid">
+        <div class="pr-box">
+          <h3>Identitas Sistem, Motherboard &amp; OS</h3>
+          <table class="pr-table">
+            ${pRow('Merk / Model', escHtml(`${d.manufacturer || ''} — ${d.model || '-'}`))}
+            ${pRow('Serial Number', escHtml(formatSerial(d.serial)))}
+            ${pRow('Motherboard', escHtml(d.motherboard || '-'))}
+            ${pRow('Versi BIOS', escHtml(d.bios || '-'))}
+            ${pRow('Sistem Operasi', escHtml([d.os, d.os_arch].filter(Boolean).join(' · ') || '-'))}
+          </table>
+        </div>
+
+        <div class="pr-box">
+          <h3>Prosesor (CPU) &amp; Panel Layar</h3>
+          <table class="pr-table">
+            ${pRow('Prosesor', escHtml(d.cpu || '-'))}
+            ${pRow('Core / Thread', escHtml(d.cpu_cores ? `${d.cpu_cores} Core / ${d.cpu_threads || d.cpu_cores} Thread` : '-'))}
+            ${pRow('Clock & Cache', escHtml([d.cpu_max_ghz ? `${d.cpu_max_ghz} GHz` : null, d.cpu_l3_mb ? `L3 ${d.cpu_l3_mb} MB` : null].filter(Boolean).join(' · ') || '-'))}
+            ${pRow('Ukuran & Resolusi', escHtml([disp.size_inch ? `${disp.size_inch}"` : null, disp.resolution, disp.refresh_hz ? `${disp.refresh_hz} Hz` : null].filter(Boolean).join(' · ') || '-'))}
+            ${pRow('Panel Monitor', escHtml([disp.panel_brand, disp.panel_id ? `(${disp.panel_id})` : null].filter(Boolean).join(' ') || '-'))}
+          </table>
+        </div>
+
+        <div class="pr-box">
+          <h3>Kartu Grafis / VGA (${gpus.length || 0} Adapter)</h3>
+          <table class="pr-table">
+            ${gpus.length ? gpus.map((g, i) => pRow(
+              `VGA ${i + 1} (${g.kind || 'GPU'})`,
+              escHtml(`${g.name} — ${g.vram_mb >= 512 ? g.vram_mb + ' MB (' + g.vram_gb + ' GB) VRAM' : (g.vram_gb ? g.vram_gb + ' GB' : 'Shared')}${g.shared_gb ? ' + Shared ' + g.shared_gb + ' GB' : ''}${g.driver ? ' [Drv: ' + g.driver + ']' : ''}`)
+            )).join('') : pRow('VGA', '-')}
+          </table>
+        </div>
+
+        <div class="pr-box">
+          <h3>Detail Kesehatan &amp; Tipe Baterai</h3>
+          <table class="pr-table">
+            ${pRow('Model & Pabrikan', escHtml([d.battery_model || '-', d.battery_manufacturer ? `(${d.battery_manufacturer})` : null].filter(Boolean).join(' ')))}
+            ${pRow('Tipe Kimia', escHtml(d.battery_chemistry || '-'))}
+            ${pRow('Battery Health', escHtml(d.battery_health != null ? `${d.battery_health}% (Keausan / Wear: ${d.battery_wear_pct != null ? d.battery_wear_pct : (100 - d.battery_health).toFixed(1)}%)` : '-'))}
+            ${pRow('Kapasitas Asli vs Kini', escHtml(d.battery_design_wh ? `Pabrik ${d.battery_design_wh} Wh (${d.battery_design_mwh || ''} mWh) ➔ Kini ${d.battery_full_wh} Wh (${d.battery_full_mwh || ''} mWh)` : '-'))}
+            ${pRow('Cycle & Status Cas', escHtml(`${d.battery_cycles != null ? d.battery_cycles + ' Siklus · ' : ''}${d.battery_charge_pct != null ? d.battery_charge_pct + '% · ' : ''}${d.battery_charging_str || '-'}`))}
+          </table>
+        </div>
+
+        <div class="pr-box">
+          <h3>Memori RAM &amp; Rincian Tiap Slot</h3>
+          <table class="pr-table">
+            ${pRow('Total & Tipe RAM', escHtml(`${d.ram_gb || '-'} GB ${d.ram_type || ''}${d.ram_speed ? ' @ ' + d.ram_speed + ' MT/s' : ''} (${[d.ram_channel, d.ram_form_factor, d.ram_voltage].filter(Boolean).join(' · ')})`))}
+            ${pRow('Slot Terpakai', escHtml((d.ram_slots_used != null && d.ram_slots_total != null) ? `${d.ram_slots_used} dari ${d.ram_slots_total} Slot` : '-'))}
+            ${mods.map(m => pRow(m.slot || 'Slot', escHtml(`${m.size_gb} GB ${m.type || ''}${m.speed ? '-' + m.speed : ''} · ${m.brand || 'OEM'} (Part: ${m.part || '-'})`))).join('')}
+          </table>
+        </div>
+
+        <div class="pr-box">
+          <h3>Storage Drive (SMART) &amp; Konektivitas</h3>
+          <table class="pr-table">
+            ${disks.length ? disks.map((dk, i) => pRow(
+              `Drive ${i + 1} (${dk.interface || dk.type})`,
+              escHtml(`${dk.model} · ${dk.size_label || (dk.size_gb + ' GB')} [SMART: ${dk.health || 'Healthy'}]`)
+            )).join('') : pRow('Storage', escHtml(d.storage_type || '-'))}
+            ${pRow('Wi-Fi & Bluetooth', escHtml(`${d.wifi_name || (d.wifi ? 'Wi-Fi OK' : 'Error')} · ${d.bluetooth_name || (d.bluetooth ? 'BT OK' : 'Off')}`))}
+            ${pRow('Webcam & Audio', escHtml(`${d.webcam_name || '-'} · ${d.audio_name || '-'}`))}
+          </table>
+        </div>
+      </div>
+
+      <div class="pr-box" style="margin-bottom:8px">
+        <h3>Ringkasan Catatan Inspeksi &amp; Estimasi Sparepart</h3>
+        <div style="font-size:9.8px;color:#1e293b">
+          ${c.notes.length ? c.notes.map(n => `<span style="display:inline-block;margin-right:12px;margin-bottom:3px">${n.delta < 0 ? '⚠️' : '✅'} ${escHtml(n.text)} (${n.delta === 0 ? 'OK' : n.delta})</span>`).join('') : 'Semua parameter default aman.'}
+        </div>
+        ${c.recs.length ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #cbd5e1;font-size:9.8px;color:#b45309"><strong>Rekomendasi Ganti Part:</strong> ${c.recs.map(r => `${escHtml(r.part)} (${escHtml(r.reason)})`).join(' · ')}</div>` : ''}
+      </div>
+
+      <div class="pr-footer">
+        <span>Dokumen ini dihasilkan secara otomatis oleh <strong>ZanCheck Laptop Inspector</strong> (zancheck.zandev.id)</span>
+        <span>Crafted by <strong>Zandev</strong> · https://zandev.id</span>
+      </div>
+    `;
+  }
+
+  window.addEventListener('beforeprint', buildPrintCertificate);
+
+  function printSpecPdf() {
+    buildPrintCertificate();
+    setTimeout(() => window.print(), 80);
   }
 
   /* ======================== 1. SCREEN & DEAD PIXEL + HZ ======================== */
