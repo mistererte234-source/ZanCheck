@@ -1,0 +1,4 @@
+# Generated local hardware reports (prevent leaking device serial numbers)
+zancheck-report.json
+.DS_Store
+Thumbs.db

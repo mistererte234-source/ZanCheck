@@ -3,137 +3,2396 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZanCheck — Laptop Inspector</title>
-<meta name="description" content="ZanCheck: Inspeksi laptop bekas lengkap. Dead pixel, keyboard, battery health, RAM, USB, WiFi, kipas. Skor total + verdict layak beli. Windows & MacBook.">
+<title>ZanCheck — Laptop Inspector (Windows & MacBook)</title>
+<meta name="description" content="ZanCheck: Inspeksi laptop bekas super lengkap sebelum COD. Tes dead pixel, refresh rate Hz, full keyboard + chattering, speaker stereo, webcam/mic, trackpad, battery health, SMART SSD, skor kelayakan & estimasi sparepart.">
+<link rel="icon" type="image/png" href="./favicon.png">
 <meta property="og:title" content="ZanCheck — Laptop Inspector">
-<meta property="og:description" content="Cek kondisi laptop bekas secara detail: layar, keyboard, baterai, RAM, port, WiFi, kipas. Skor + rekomendasi beli. Khas Zan.">
+<meta property="og:description" content="Cek kondisi laptop bekas secara detail: layar, keyboard, speaker, kamera, baterai, SSD, RAM, WiFi, kipas. Skor otomatis + rekomendasi beli khas Zan.">
+<meta property="og:url" content="https://zancheck.zandev.id">
 <meta property="og:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/og-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZanCheck — Laptop Inspector">
+<meta name="twitter:description" content="Inspeksi laptop bekas lengkap: Windows & MacBook. Skor kelayakan beli + deteksi ganti part.">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/og-share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #09090B; --card: rgba(20,20,24,0.7); --border: rgba(255,255,255,0.08); --accent: #ff4d8d; --accent2: #ff8c42; --text: #f4f1ea; --muted: #9a9588; }
+  :root {
+    --bg: #07070b;
+    --bg-elev: rgba(18, 18, 26, 0.72);
+    --card: rgba(22, 22, 32, 0.65);
+    --card-hover: rgba(30, 30, 44, 0.78);
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-strong: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-highlight: rgba(255, 110, 160, 0.35);
+    --orange: #ff8c37;
+    --pink: #ff2e93;
+    --violet: #a855f7;
+    --grad: linear-gradient(135deg, #ff8c37 0%, #ff2e93 52%, #a855f7 100%);
+    --grad-soft: linear-gradient(135deg, rgba(255,140,55,0.16), rgba(255,46,147,0.16), rgba(168,85,247,0.16));
+    --text: #f6f5f9;
+    --muted: #9896a8;
+    --dim: #646275;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #fb7185;
+    --cyan: #38bdf8;
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.65);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
-  #splash { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.8s; }
-  #splash.hide { opacity: 0; visibility: hidden; }
-  #splash img { width: min(520px, 80vw); filter: drop-shadow(0 0 40px rgba(255,77,141,0.5)); animation: pulse 2.5s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px 80px; }
-  header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
-  header img { height: 48px; }
-  h1 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(90deg, var(--accent2), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .date-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 16px 24px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; backdrop-filter: blur(12px); }
-  button { background: linear-gradient(90deg, var(--accent2), var(--accent)); border: none; color: #000; font-weight: 600; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
-  .score { font-size: 5rem; font-weight: 800; background: linear-gradient(90deg, #4ade80, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 140, 55, 0.13), transparent 36%),
+      radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(255, 46, 147, 0.10), transparent 45%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Splash Screen */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #140c1c 0%, #060609 70%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    cursor: pointer;
+    transition: opacity 0.55s var(--ease), visibility 0.55s var(--ease);
+  }
+  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #splash img {
+    width: min(360px, 72vw);
+    height: auto;
+    filter: drop-shadow(0 16px 48px rgba(255, 46, 147, 0.42));
+    animation: floatLogo 2.4s var(--ease) infinite;
+  }
+  .splash-bar {
+    width: 160px;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    margin-top: 28px;
+    overflow: hidden;
+  }
+  .splash-bar::after {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--grad);
+    transform-origin: left;
+    animation: loadBar 1.35s var(--ease) forwards;
+  }
+  .splash-hint {
+    margin-top: 12px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  @keyframes floatLogo {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.025); }
+  }
+  @keyframes loadBar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 18px 72px;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 12px;
+    z-index: 90;
+    margin-bottom: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .brand img {
+    height: 44px;
+    width: auto;
+    filter: drop-shadow(0 4px 14px rgba(255,46,147,0.35));
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-title h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--grad-soft);
+    border: 1px solid rgba(255, 140, 55, 0.3);
+    color: #ffb07a;
+    letter-spacing: 0.02em;
+  }
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .live-score-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 99px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s var(--ease);
+    text-decoration: none;
+    color: var(--text);
+  }
+  .live-score-pill:hover {
+    border-color: var(--border-highlight);
+    background: var(--surface-strong);
+    transform: translateY(-1px);
+  }
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+
+  /* Cultural & Prayer Date Bar (Khas Zan) */
+  .zan-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .zan-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 15px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.25s var(--ease);
+  }
+  .zan-pill:hover { border-color: rgba(255,255,255,0.18); }
+  .zan-pill-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zan-pill-val {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prayer-pill .zan-pill-val { color: var(--green); }
+
+  /* Quick Nav Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 20px;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-chip {
+    flex-shrink: 0;
+    padding: 9px 15px;
+    border-radius: 99px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.22s var(--ease);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .nav-chip:hover {
+    color: var(--text);
+    border-color: var(--border-highlight);
+    transform: translateY(-1px);
+  }
+  .nav-chip .chip-state {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dim);
+  }
+  .nav-chip .chip-state.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .nav-chip .chip-state.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .nav-chip .chip-state.bad { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  /* Cards & Grid */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 920px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 22px;
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: var(--shadow);
+    transition: border-color 0.25s var(--ease);
+  }
+  .card:hover { border-color: rgba(255,255,255,0.14); }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--grad-soft);
+    border: 1px solid rgba(255, 46, 147, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .card h2 {
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--grad);
+    color: #fff;
+    box-shadow: 0 8px 24px -6px rgba(255, 46, 147, 0.5);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 12px 28px -6px rgba(255, 46, 147, 0.65);
+    transform: translateY(-1px);
+  }
+  .btn-glass {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn-glass:hover {
+    background: var(--surface-strong);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .btn-sm {
+    padding: 7px 12px;
+    font-size: 0.76rem;
+    border-radius: 10px;
+  }
+
+  /* Status Toggle Segmented Control */
+  .verdict-toggle {
+    display: inline-flex;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .verdict-toggle button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s var(--ease);
+  }
+  .verdict-toggle button:hover { color: var(--text); }
+  .verdict-toggle button.active-ok {
+    background: rgba(52, 211, 153, 0.18);
+    color: var(--green);
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.4);
+  }
+  .verdict-toggle button.active-warn {
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--amber);
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.4);
+  }
+  .verdict-toggle button.active-bad {
+    background: rgba(251, 113, 133, 0.2);
+    color: var(--red);
+    box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.45);
+  }
+
+  /* Dropzone & Agent Section */
+  .dropzone {
+    border: 1.5px dashed rgba(255, 140, 55, 0.35);
+    background: linear-gradient(180deg, rgba(255, 140, 55, 0.04), rgba(168, 85, 247, 0.04));
+    border-radius: var(--radius-lg);
+    padding: 22px 18px;
+    text-align: center;
+    transition: all 0.25s var(--ease);
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--pink);
+    background: rgba(255, 46, 147, 0.09);
+    transform: translateY(-1px);
+  }
+  .dropzone-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+  .dropzone-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .agent-dl-box {
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 15px;
+  }
+  .cmd-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .cmd-row code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    color: #f9a8d4;
+    overflow-x: auto;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .preset-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  /* Hardware Specs Grid (shown when JSON loaded) */
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .spec-tile {
+    background: rgba(0,0,0,0.28);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 11px 13px;
+  }
+  .spec-tile .k {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .spec-tile .v {
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-top: 3px;
+    word-break: break-word;
+  }
+  .spec-tile .s {
+    font-size: 0.73rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Score & Verdict Ring Card */
+  .score-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .ring-box {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    margin: 4px auto 12px;
+  }
+  .ring-box svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .ring-bg {
+    fill: none;
+    stroke: rgba(255,255,255,0.07);
+    stroke-width: 11;
+  }
+  .ring-fg {
+    fill: none;
+    stroke: url(#scoreGrad);
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-dasharray: 440;
+    stroke-dashoffset: 440;
+    transition: stroke-dashoffset 0.8s var(--ease);
+  }
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-num {
+    font-size: 2.65rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .ring-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+  .verdict-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 99px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .verdict-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    max-width: 340px;
+    margin-bottom: 14px;
+  }
+  .notes-list {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .note-item {
+    font-size: 0.79rem;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .note-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Part Recommendations */
+  .recs-section {
+    margin-top: 16px;
+    width: 100%;
+    text-align: left;
+  }
+  .rec-card {
+    background: rgba(251, 191, 36, 0.06);
+    border: 1px solid rgba(251, 191, 36, 0.24);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 8px;
+  }
+  .rec-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .rec-reason {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin: 3px 0 9px;
+  }
+  .shop-links {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .shop-btn {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    transition: all 0.18s var(--ease);
+  }
+  .shop-btn.tokped:hover { background: rgba(52, 211, 153, 0.18); border-color: var(--green); color: var(--green); }
+  .shop-btn.shopee:hover { background: rgba(255, 140, 55, 0.2); border-color: var(--orange); color: var(--orange); }
+
+  /* Diagnostic Modules Stack */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 860px) {
+    .modules-grid { grid-template-columns: 1fr; }
+  }
+  .full-span { grid-column: 1 / -1; }
+
+  /* Screen Metrics */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .metric-chip {
+    background: rgba(0,0,0,0.28);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .metric-chip .lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .metric-chip .val { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; margin-top: 2px; color: var(--cyan); }
+  .color-swatches {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin: 12px 0 14px;
+  }
+  .swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    cursor: pointer;
+    transition: transform 0.15s var(--ease);
+  }
+  .swatch:hover { transform: scale(1.14); }
+
+  /* Fullscreen Dead Pixel Overlay */
+  #deadpixel-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    cursor: pointer;
+    user-select: none;
+  }
+  .dp-hud {
+    background: rgba(10, 10, 14, 0.78);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(14px);
+    padding: 16px 24px;
+    border-radius: 18px;
+    text-align: center;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .dp-hud.fade { opacity: 0; }
+
+  /* Keyboard Layout */
+  .kb-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kb-pill-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .kb-pill {
+    font-size: 0.76rem;
+    padding: 5px 11px;
+    border-radius: 99px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .kb-frame {
+    background: rgba(6, 6, 10, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    overflow-x: auto;
+  }
+  .kb-rows {
+    min-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kb-row {
+    display: flex;
+    gap: 6px;
+  }
+  .keycap {
+    height: 40px;
+    min-width: 40px;
+    flex: 1;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+    color: var(--muted);
+    font-size: 0.71rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    transition: all 0.08s ease;
+    position: relative;
+  }
+  .keycap.w-15 { flex: 1.5; }
+  .keycap.w-18 { flex: 1.85; }
+  .keycap.w-22 { flex: 2.25; }
+  .keycap.w-space { flex: 5.8; }
+  .keycap.fn-key { height: 32px; font-size: 0.66rem; }
+  .keycap.active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.5);
+    background: var(--grad);
+    color: #fff;
+    border-color: transparent;
+  }
+  .keycap.tested:not(.active) {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.48);
+    color: var(--green);
+  }
+  .keycap.chatter {
+    background: rgba(251, 113, 133, 0.24) !important;
+    border-color: var(--red) !important;
+    color: var(--red) !important;
+  }
+
+  /* Speaker & Webcam & Trackpad */
+  .audio-btns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .audio-btn {
+    padding: 13px 12px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .audio-btn:hover, .audio-btn.playing {
+    border-color: var(--pink);
+    background: rgba(255, 46, 147, 0.14);
+  }
+  .audio-btn span { font-size: 0.7rem; color: var(--muted); font-weight: 500; }
+
+  .cam-preview {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 210px;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .cam-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    display: none;
+  }
+  .mic-meter {
+    height: 10px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 8px 0 12px;
+  }
+  .mic-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green), var(--amber), var(--pink));
+    transition: width 0.06s linear;
+  }
+
+  /* Trackpad Area */
+  .trackpad-zone {
+    height: 150px;
+    border-radius: 16px;
+    background: radial-gradient(circle at center, rgba(255,255,255,0.04), rgba(0,0,0,0.4));
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    cursor: crosshair;
+    margin-bottom: 10px;
+  }
+  .mouse-indicators {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .m-ind {
+    text-align: center;
+    padding: 7px 6px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .m-ind.hit {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: var(--green);
+  }
+
+  /* Physical Checklist */
+  .checklist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 10px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.26);
+    border: 1px solid var(--border);
+  }
+  .check-row-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .check-row-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(20, 20, 30, 0.92);
+    border: 1px solid var(--border-highlight);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 99px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    backdrop-filter: blur(16px);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.28s var(--ease);
+    z-index: 9500;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .zandev-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
+    padding: 6px 13px;
+    border-radius: 99px;
+    background: var(--grad-soft);
+    border: 1px solid rgba(255, 46, 147, 0.3);
+    transition: all 0.2s var(--ease);
+  }
+  .zandev-link:hover {
+    border-color: var(--pink);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(255, 46, 147, 0.28);
+  }
+
+  @media print {
+    .topbar, .nav-tabs, .dropzone, .agent-dl-box, #splash, .verdict-toggle { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { border: 1px solid #ccc; box-shadow: none; background: #fff; color: #000; break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
-<div id="splash"><img src="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png" alt="ZanCheck"></div>
-<div class="container">
-  <header>
-    <img src="https://raw.githubusercontent.com/mistererte234-source/ZanCheck/main/public/logo.png" alt="ZanCheck">
-    <div><h1>ZanCheck</h1><div style="color:#9a9588;font-size:0.9rem">Laptop Inspector — Windows & MacBook</div></div>
-  </header>
-  <div class="date-bar" id="date-bar">
-    <div><strong>Masehi:</strong> <span id="gregorian"></span></div>
-    <div><strong>Jawa + Weton:</strong> <span id="jawa"></span></div>
-    <div><strong>Hijriah:</strong> <span id="hijri"></span></div>
-    <div style="color:#4ade80;font-weight:600" id="next-prayer">Memuat jadwal sholat Surabaya...</div>
-  </div>
-  <div class="grid">
-    <div class="card"><h3>Dead Pixel Test</h3><p style="color:#9a9588;font-size:0.85rem">Fullscreen color cycle</p><button onclick="startDeadPixel()">Mulai Tes</button></div>
-    <div class="card"><h3>Keyboard Test</h3><p style="color:#9a9588;font-size:0.85rem">Tekan semua tombol</p><button onclick="startKeyboard()">Mulai Tes</button><div id="keyboard-test"></div></div>
-    <div class="card"><h3>Agent Report</h3><p style="color:#9a9588;font-size:0.85rem">Upload JSON untuk skor + rekomendasi part</p><input type="file" id="agent-file" accept=".json" style="display:none" onchange="loadAgent(this)"><button onclick="document.getElementById('agent-file').click()">Upload JSON</button></div>
-  </div>
-  <div id="result" class="card" style="margin-top:24px;display:none">
-    <div style="text-align:center;padding:32px">
-      <div class="score" id="final-score">--</div>
-      <div id="verdict" style="font-size:1.5rem;font-weight:600;margin-top:8px"></div>
-      <div id="breakdown" style="margin-top:16px;text-align:left;color:#9a9588"></div>
-      <div id="recommendations" style="margin-top:20px;text-align:left"></div>
-    </div>
-  </div>
-  <footer style="text-align:center;color:#9a9588;font-size:0.8rem;margin-top:40px">ZanCheck · zancheck.zandev.id · Windows & macOS</footer>
+
+<!-- Splash Screen (Click anywhere to skip immediately) -->
+<div id="splash" onclick="hideSplash()">
+  <img src="./logo.png" alt="ZanCheck Logo">
+  <div class="splash-bar"></div>
+  <div class="splash-hint">Klik di mana aja buat langsung gas</div>
 </div>
-<div id="deadpixel" onclick="nextColor()" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:2rem;font-weight:700;cursor:pointer;z-index:100"></div>
+
+<div class="container">
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <a href="#" class="brand">
+      <img src="./logo.png" alt="ZanCheck">
+      <div>
+        <div class="brand-title">
+          <h1>ZanCheck</h1>
+          <span class="badge">v2.0 PRO</span>
+        </div>
+        <div class="brand-sub">Laptop Inspector — Windows &amp; MacBook COD Suite</div>
+      </div>
+    </a>
+    <div class="topbar-right">
+      <a href="#score-panel" class="live-score-pill" title="Lihat detail skor kelayakan">
+        <span class="status-dot" id="header-dot"></span>
+        <span>Skor Kelayakan: <strong id="header-score">100%</strong> · <span id="header-verdict">SIAP CEK</span></span>
+      </a>
+      <button class="btn btn-glass btn-sm" onclick="copyWaSummary()">Salin Laporan WA</button>
+    </div>
+  </header>
+
+  <!-- Khas Zan Cultural & Prayer Ribbon -->
+  <section class="zan-bar" aria-label="Informasi Tanggal dan Jadwal Sholat">
+    <div class="zan-pill">
+      <div class="zan-pill-label"><span>Masehi</span><span id="live-clock" style="font-family:'JetBrains Mono',monospace">--:--</span></div>
+      <div class="zan-pill-val" id="gregorian">Memuat tanggal...</div>
+    </div>
+    <div class="zan-pill">
+      <div class="zan-pill-label"><span>Jawa &amp; Weton</span><span id="neptu-badge">Neptu --</span></div>
+      <div class="zan-pill-val" id="jawa">Memuat weton...</div>
+    </div>
+    <div class="zan-pill">
+      <div class="zan-pill-label"><span>Hijriah</span><span>Kalender Islam</span></div>
+      <div class="zan-pill-val" id="hijri">Memuat hijriah...</div>
+    </div>
+    <div class="zan-pill prayer-pill" id="prayer-box" title="Jadwal Sholat Kota Surabaya (Kemenag RI)">
+      <div class="zan-pill-label"><span>Jadwal Sholat · Surabaya</span><span id="prayer-countdown"></span></div>
+      <div class="zan-pill-val" id="next-prayer">Memuat jadwal sholat...</div>
+    </div>
+  </section>
+
+  <!-- Quick Jump Chips -->
+  <nav class="nav-tabs">
+    <a href="#agent-section" class="nav-chip"><span class="chip-state" id="chip-agent"></span>1. Agent Hardware JSON</a>
+    <a href="#screen-section" class="nav-chip"><span class="chip-state" id="chip-screen"></span>2. Layar &amp; Dead Pixel</a>
+    <a href="#keyboard-section" class="nav-chip"><span class="chip-state" id="chip-keyboard"></span>3. Keyboard &amp; Chattering</a>
+    <a href="#audio-section" class="nav-chip"><span class="chip-state" id="chip-speaker"></span>4. Speaker Stereo</a>
+    <a href="#cam-section" class="nav-chip"><span class="chip-state" id="chip-cam"></span>5. Kamera &amp; Mic</a>
+    <a href="#trackpad-section" class="nav-chip"><span class="chip-state" id="chip-trackpad"></span>6. Trackpad &amp; Klik</a>
+    <a href="#cod-section" class="nav-chip"><span class="chip-state" id="chip-cod"></span>7. Fisik &amp; Port COD</a>
+  </nav>
+
+  <!-- Hero: Hardware Agent + Live Score Verdict -->
+  <div class="hero-grid">
+    <!-- Agent Hardware Upload & Scripts -->
+    <section class="card" id="agent-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">⚡</div>
+          <div>
+            <h2>Hardware Agent Inspector</h2>
+            <div class="card-desc">Baca kesehatan baterai, cycle count, SMART SSD/NVMe, RAM, suhu &amp; Device Manager</div>
+          </div>
+        </div>
+        <button class="btn btn-glass btn-sm" id="clear-agent-btn" style="display:none" onclick="clearAgentData()">Reset JSON</button>
+      </div>
+
+      <input type="file" id="agent-file" accept=".json,application/json" style="display:none" onchange="handleFileSelect(this)">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('agent-file').click()">
+        <div class="dropzone-title">Drop file <code>zancheck-report.json</code> ke sini atau Klik Upload</div>
+        <div class="dropzone-sub">100% diproses lokal di browser lo — privasi serial number &amp; data aman</div>
+        <span class="btn btn-primary btn-sm">Pilih File JSON</span>
+      </div>
+
+      <div class="agent-dl-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font-size:0.8rem;font-weight:700">Belum punya file JSON? Jalankan Agent di laptop target:</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <a href="./agent-windows.ps1" download="agent-windows.ps1" class="btn btn-glass btn-sm">⬇ Windows (.ps1)</a>
+            <a href="./agent-mac.sh" download="agent-mac.sh" class="btn btn-glass btn-sm">⬇ MacBook (.sh)</a>
+          </div>
+        </div>
+        <div class="cmd-row">
+          <code id="win-cmd">powershell -ExecutionPolicy Bypass -File .\agent-windows.ps1</code>
+          <button class="btn btn-glass btn-sm" onclick="copyText('powershell -ExecutionPolicy Bypass -File .\\agent-windows.ps1', 'Perintah PowerShell disalin!')">Salin</button>
+        </div>
+        <div class="preset-row">
+          <span style="font-size:0.74rem;color:var(--muted)">Simulasi cepat:</span>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('m2')">MacBook Air M2 Mulus</button>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('asus')">ASUS Baterai Drop</button>
+          <button class="btn btn-glass btn-sm" onclick="loadPreset('kentang')">Laptop Tua PR Banyak</button>
+        </div>
+      </div>
+
+      <!-- Populated Hardware Specs -->
+      <div id="specs-container" style="display:none">
+        <div class="specs-grid" id="specs-grid"></div>
+      </div>
+    </section>
+
+    <!-- Live Score & Verdict Panel -->
+    <section class="card" id="score-panel">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">🎯</div>
+          <div>
+            <h2>Skor Total &amp; Verdict Beli</h2>
+            <div class="card-desc">Gabungan skor Agent JSON + tes layar, keyboard, audio &amp; fisik</div>
+          </div>
+        </div>
+        <button class="btn btn-glass btn-sm" onclick="window.print()">Cetak PDF</button>
+      </div>
+
+      <div class="score-wrap">
+        <div class="ring-box">
+          <svg viewBox="0 0 160 160">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff8c37"/>
+                <stop offset="50%" stop-color="#ff2e93"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="80" cy="80" r="70"></circle>
+            <circle class="ring-fg" id="score-ring" cx="80" cy="80" r="70"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-num" id="final-score">100%</div>
+            <div class="ring-label" id="score-source-lbl">Mode Manual</div>
+          </div>
+        </div>
+
+        <div class="verdict-badge" id="verdict-badge">SIAP INSPEKSI</div>
+        <div class="verdict-sub" id="verdict-desc">Upload JSON dari Agent atau jalankan tes interaktif di bawah buat ngitung skor kelayakan beli secara akurat.</div>
+
+        <div class="notes-list" id="breakdown-list"></div>
+
+        <div class="recs-section" id="recommendations-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Interactive Browser Tests -->
+  <div class="modules-grid">
+    <!-- 1. Screen & Dead Pixel + Hz -->
+    <section class="card" id="screen-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">🖥️</div>
+          <div>
+            <h2>Layar, Dead Pixel &amp; Refresh Rate</h2>
+            <div class="card-desc">Cek tompel, whitespot, backlight bleed &amp; kejujuran Hz layar</div>
+          </div>
+        </div>
+        <div class="verdict-toggle" data-test="screen">
+          <button onclick="setModuleState('screen','ok',this)">Aman</button>
+          <button onclick="setModuleState('screen','warn',this)">Whitespot Tipis</button>
+          <button onclick="setModuleState('screen','bad',this)">Dead Pixel/Garis</button>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-chip">
+          <div class="lbl">Resolusi Fisik</div>
+          <div class="val" id="scr-res">--</div>
+        </div>
+        <div class="metric-chip">
+          <div class="lbl">Refresh Rate</div>
+          <div class="val" id="scr-hz">Mengukur...</div>
+        </div>
+        <div class="metric-chip">
+          <div class="lbl">Scale / DPR</div>
+          <div class="val" id="scr-dpr">--</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.78rem;color:var(--muted)">Klik warna buat langsung masuk mode Fullscreen, atau klik tombol utama:</div>
+      <div class="color-swatches" id="color-swatches"></div>
+      <button class="btn btn-primary" style="width:100%" onclick="startDeadPixel(0)">Mulai Fullscreen Dead Pixel Test</button>
+    </section>
+
+    <!-- 2. Speaker Stereo & Bass Sweep -->
+    <section class="card" id="audio-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">🔊</div>
+          <div>
+            <h2>Speaker Stereo &amp; Bass Sember Test</h2>
+            <div class="card-desc">Pastiin channel Kiri/Kanan bunyi imbang &amp; membran speaker nggak pecah</div>
+          </div>
+        </div>
+        <div class="verdict-toggle" data-test="speaker">
+          <button onclick="setModuleState('speaker','ok',this)">Jernih</button>
+          <button onclick="setModuleState('speaker','warn',this)">Agak Pelan</button>
+          <button onclick="setModuleState('speaker','bad',this)">Sember/Mati</button>
+        </div>
+      </div>
+
+      <div class="audio-btns">
+        <button class="audio-btn" id="aud-left" onclick="playAudioTest('left')">
+          ◀ Speaker Kiri (L)
+          <span>Nada jernih channel kiri</span>
+        </button>
+        <button class="audio-btn" id="aud-right" onclick="playAudioTest('right')">
+          Speaker Kanan (R) ▶
+          <span>Nada jernih channel kanan</span>
+        </button>
+        <button class="audio-btn" id="aud-both" onclick="playAudioTest('both')">
+          ◀▶ Stereo Harmoni (L+R)
+          <span>Cek keseimbangan suara</span>
+        </button>
+        <button class="audio-btn" id="aud-bass" onclick="playAudioTest('bass')">
+          〰️ Bass Rattle Sweep
+          <span>60Hz–320Hz deteksi sember</span>
+        </button>
+      </div>
+      <div style="font-size:0.76rem;color:var(--muted)">Tip: Naikin volume laptop ke 80–100% pas klik <strong>Bass Rattle Sweep</strong>. Kalau ada bunyi kresek/getar kasar, karet konus speaker mulai getas.</div>
+    </section>
+
+    <!-- 3. Full Keyboard + Chattering -->
+    <section class="card full-span" id="keyboard-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">⌨️</div>
+          <div>
+            <h2>Full Keyboard &amp; Switch Chattering Test</h2>
+            <div class="card-desc">Tekan semua tombol satu per satu. Otomatis mendeteksi double-press/chattering (&lt;35ms)</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-glass btn-sm" onclick="resetKeyboard()">Reset Tombol</button>
+          <div class="verdict-toggle" data-test="keyboard">
+            <button onclick="setModuleState('keyboard','ok',this)">Semua Normal</button>
+            <button onclick="setModuleState('keyboard','warn',this)">1-2 Keras</button>
+            <button onclick="setModuleState('keyboard','bad',this)">Ada Mati/Ghost</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kb-stats">
+        <div class="kb-pill-group">
+          <div class="kb-pill">Teruji: <strong id="kb-count" style="color:var(--green)">0</strong> / <span id="kb-total">78</span></div>
+          <div class="kb-pill">Tombol Terakhir: <strong id="kb-last" style="color:var(--cyan)">-</strong></div>
+          <div class="kb-pill">Rollover (NKRO): <strong id="kb-nkro">0</strong> tombol bareng</div>
+          <div class="kb-pill">Chattering: <strong id="kb-chatter" style="color:var(--green)">Aman (0)</strong></div>
+        </div>
+        <label style="font-size:0.78rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="kb-lock" checked style="accent-color:#ff2e93"> Kunci scroll halaman saat ngetes tombol
+        </label>
+      </div>
+
+      <div class="kb-frame">
+        <div class="kb-rows" id="kb-container"></div>
+      </div>
+    </section>
+
+    <!-- 4. Webcam & Mic -->
+    <section class="card" id="cam-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">📷</div>
+          <div>
+            <h2>Webcam &amp; Microphone Live Check</h2>
+            <div class="card-desc">Cek ketajaman webcam, resolusi asli &amp; kepekaan mikrofon</div>
+          </div>
+        </div>
+        <div class="verdict-toggle" data-test="cam">
+          <button onclick="setModuleState('cam','ok',this)">Aman</button>
+          <button onclick="setModuleState('cam','warn',this)">Buram/Pelan</button>
+          <button onclick="setModuleState('cam','bad',this)">Mati/Rusak</button>
+        </div>
+      </div>
+
+      <div class="cam-preview">
+        <video id="cam-video" autoplay playsinline muted></video>
+        <div id="cam-placeholder" style="text-align:center;padding:16px;color:var(--muted);font-size:0.82rem">
+          Kamera belum aktif.<br>Klik tombol di bawah untuk cek kamera &amp; mic lokal.
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)">
+        <span id="cam-info">Resolusi: -</span>
+        <span id="mic-info">Level Mic: 0%</span>
+      </div>
+      <div class="mic-meter"><div class="mic-fill" id="mic-fill"></div></div>
+
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary btn-sm" id="cam-btn" onclick="toggleCamMic()" style="flex:1">Mulai Tes Kamera &amp; Mic</button>
+      </div>
+    </section>
+
+    <!-- 5. Trackpad & Mouse -->
+    <section class="card" id="trackpad-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">🖱️</div>
+          <div>
+            <h2>Trackpad, Klik &amp; Multi-Touch Scroll</h2>
+            <div class="card-desc">Geser jari di area tes, coba klik kiri/kanan &amp; scroll 2 jari</div>
+          </div>
+        </div>
+        <div class="verdict-toggle" data-test="trackpad">
+          <button onclick="setModuleState('trackpad','ok',this)">Responsif</button>
+          <button onclick="setModuleState('trackpad','warn',this)">Agak Keras</button>
+          <button onclick="setModuleState('trackpad','bad',this)">Loncat/Macet</button>
+        </div>
+      </div>
+
+      <div class="trackpad-zone" id="trackpad-zone">
+        <canvas id="tp-canvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+        <div style="position:relative;z-index:2;pointer-events:none;text-align:center">
+          <div style="font-weight:700;font-size:0.86rem" id="tp-status">Gerakkan kursor, klik &amp; scroll 2 jari di kotak ini</div>
+          <div style="font-size:0.74rem;color:var(--muted)" id="tp-coords">X: 0 · Y: 0 · Scroll ΔY: 0</div>
+        </div>
+      </div>
+
+      <div class="mouse-indicators">
+        <div class="m-ind" id="m-left">Klik Kiri</div>
+        <div class="m-ind" id="m-mid">Klik Tengah</div>
+        <div class="m-ind" id="m-right">Klik Kanan</div>
+        <div class="m-ind" id="m-scroll">2-Finger Scroll</div>
+      </div>
+    </section>
+
+    <!-- 6. Physical & Port COD Checklist -->
+    <section class="card full-span" id="cod-section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon-box">🧰</div>
+          <div>
+            <h2>Checklist Fisik, Port &amp; Charger (Wajib Cek Pas COD)</h2>
+            <div class="card-desc">Bagian fisik yang nggak bisa dideteksi software — klik kondisinya biar langsung dihitung ke Skor Total</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-grid" id="cod-checklist"></div>
+    </section>
+  </div>
+
+  <!-- Footer with mandatory clickable Zandev watermark -->
+  <footer>
+    <div>
+      <strong>ZanCheck</strong> · Laptop Inspector Suite (Windows &amp; macOS) · <span style="color:var(--dim)">zancheck.zandev.id</span>
+    </div>
+    <a href="https://zandev.id" target="_blank" rel="noopener noreferrer" class="zandev-link" title="Kunjungi Zandev">
+      <span>⚡ Crafted by Zandev</span>
+      <span style="opacity:0.75;font-weight:500">zandev.id ↗</span>
+    </a>
+  </footer>
+</div>
+
+<!-- Fullscreen Dead Pixel Overlay -->
+<div id="deadpixel-overlay" onclick="nextDeadPixelColor()">
+  <div class="dp-hud" id="dp-hud">
+    <div style="font-size:1.1rem;font-weight:800;margin-bottom:4px" id="dp-color-name">Merah (Red)</div>
+    <div style="font-size:0.8rem;opacity:0.85">Klik / Spasi / Panah Kanan: Ganti Warna · Panah Kiri: Balik · <strong>ESC</strong>: Selesai</div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
 <script>
-setTimeout(() => document.getElementById('splash').classList.add('hide'), 2500);
-const colors = ['#ff0000','#00ff00','#0000ff','#ffffff','#000000'];
-let colorIdx = 0;
-function startDeadPixel() { const el = document.getElementById('deadpixel'); el.style.display='flex'; el.style.background=colors[0]; el.innerHTML='Klik ganti warna<br>ESC keluar'; colorIdx=0; }
-function nextColor() { colorIdx=(colorIdx+1)%colors.length; const el=document.getElementById('deadpixel'); el.style.background=colors[colorIdx]; el.style.color=colors[colorIdx]==='#ffffff'?'#000':'#fff'; }
-document.addEventListener('keydown', e => { if(e.key==='Escape') document.getElementById('deadpixel').style.display='none'; });
-const keys = 'QWERTYUIOPASDFGHJKLZXCVBNM1234567890'.split('');
-let pressed = new Set();
-function startKeyboard() {
-  const c = document.getElementById('keyboard-test');
-  c.innerHTML = keys.map(k => `<span class="key" id="key-${k}" style="display:inline-block;min-width:36px;height:36px;line-height:36px;text-align:center;margin:3px;border-radius:6px;background:#1a1a1f;border:1px solid #333;font-size:0.75rem">${k}</span>`).join('');
-  window.onkeydown = e => { const k=e.key.toUpperCase(); if(keys.includes(k)){ pressed.add(k); document.getElementById('key-'+k).style.background='linear-gradient(90deg,#ff8c42,#ff4d8d)'; document.getElementById('key-'+k).style.color='#000'; } };
-}
-function loadAgent(input) {
-  const file = input.files[0]; if(!file) return;
-  const reader = new FileReader();
-  reader.onload = e => { try { calculateScore(JSON.parse(e.target.result)); } catch { alert('JSON tidak valid'); } };
-  reader.readAsText(file);
-}
-function calculateScore(data) {
-  let score = 80; let notes = []; let recs = [];
-  if (data.battery_health) {
-    const bh = data.battery_health; notes.push(`Battery: ${bh}%`);
-    if (bh < 60) { score -= 25; recs.push({part:'Baterai', reason:`Health ${bh}%`, spec:`battery ${data.model||'laptop'} ${data.battery_design_wh||''}Wh`}); }
-    else if (bh < 75) { score -= 12; recs.push({part:'Baterai', reason:`Health ${bh}%`, spec:`battery laptop ${data.model||''} replacement`}); }
+  /* ======================== SPLASH & TOAST ======================== */
+  function hideSplash() {
+    const s = document.getElementById('splash');
+    if (s) s.classList.add('hide');
   }
-  if (data.ram_gb && data.ram_gb < 8) { score -= 10; notes.push(`RAM: ${data.ram_gb} GB`); recs.push({part:'RAM', reason:`${data.ram_gb} GB`, spec:`RAM ${data.ram_type||'DDR4'} laptop ${data.model||''}`}); }
-  if (data.storage_type === 'HDD') { score -= 8; recs.push({part:'Storage', reason:'HDD', spec:`SSD NVMe laptop ${data.model||''}`}); }
-  if (data.wifi === false) { score -= 10; recs.push({part:'WiFi Card', reason:'Tidak terdeteksi', spec:`WiFi card laptop ${data.model||''}`}); }
-  if (data.fan_abnormal === true) {
-    score -= 10;
-    notes.push('Kipas / Cooling: abnormal atau suhu tinggi');
-    recs.push({
-      part: 'Kipas / Fan',
-      reason: 'Suhu tinggi atau sensor tidak normal',
-      spec: `fan laptop ${data.model||''} replacement atau cooling fan ${data.model||''}`
+  setTimeout(hideSplash, 1400);
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function copyText(txt, msg) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg || 'Tersalin ke clipboard!'));
+  }
+
+  /* ======================== KHAS ZAN: DATE, WETON, HIJRI, SHOLAT ======================== */
+  function getJawaWeton(date) {
+    // 17 Agustus 1945 = Jumat Legi (UTC-safe calculation immune to historical timezone shifts)
+    const utcNow = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const utcRef = Date.UTC(1945, 7, 17);
+    const diffDays = Math.round((utcNow - utcRef) / 86400000);
+
+    const days = [
+      { name: 'Minggu', neptu: 5 },
+      { name: 'Senin',  neptu: 4 },
+      { name: 'Selasa', neptu: 3 },
+      { name: 'Rabu',   neptu: 7 },
+      { name: 'Kamis',  neptu: 8 },
+      { name: 'Jumat',  neptu: 6 },
+      { name: 'Sabtu',  neptu: 9 }
+    ];
+    const pasaran = [
+      { name: 'Legi',   neptu: 5 },
+      { name: 'Pahing', neptu: 9 },
+      { name: 'Pon',    neptu: 7 },
+      { name: 'Wage',   neptu: 4 },
+      { name: 'Kliwon', neptu: 8 }
+    ];
+
+    const dObj = days[date.getDay()];
+    const pObj = pasaran[((diffDays % 5) + 5) % 5];
+    return {
+      weton: `${dObj.name} ${pObj.name}`,
+      neptu: dObj.neptu + pObj.neptu
+    };
+  }
+
+  let cachedPrayers = null;
+  function updateClockAndDates() {
+    const now = new Date();
+    document.getElementById('live-clock').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('gregorian').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const jw = getJawaWeton(now);
+    document.getElementById('jawa').textContent = jw.weton;
+    document.getElementById('neptu-badge').textContent = `Neptu ${jw.neptu}`;
+
+    try {
+      const hijriFmt = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+      document.getElementById('hijri').textContent = hijriFmt.includes('H') ? hijriFmt : `${hijriFmt} H`;
+    } catch {
+      try {
+        document.getElementById('hijri').textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+      } catch {
+        document.getElementById('hijri').textContent = '-';
+      }
+    }
+
+    if (cachedPrayers) renderNextPrayer(now);
+  }
+
+  function renderNextPrayer(now) {
+    if (!cachedPrayers) return;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    let next = cachedPrayers.find(p => p.mins > nowMins);
+    let tomorrow = false;
+    if (!next) {
+      next = cachedPrayers[0];
+      tomorrow = true;
+    }
+    const diff = tomorrow ? (1440 - nowMins + next.mins) : (next.mins - nowMins);
+    const h = Math.floor(diff / 60);
+    const m = diff % 60;
+    document.getElementById('next-prayer').textContent = `${next.name} · ${next.time} WIB`;
+    document.getElementById('prayer-countdown').textContent = h > 0 ? `-${h}j ${m}m` : `-${m} mnt`;
+  }
+
+  async function fetchSurabayaPrayers() {
+    try {
+      const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Surabaya&country=Indonesia&method=20');
+      const json = await res.json();
+      const t = json.data.timings;
+      const raw = [
+        { name: 'Subuh',   time: t.Fajr },
+        { name: 'Dzuhur',  time: t.Dhuhr },
+        { name: 'Ashar',   time: t.Asr },
+        { name: 'Maghrib', time: t.Maghrib },
+        { name: 'Isya',    time: t.Isha }
+      ];
+      cachedPrayers = raw.map(p => {
+        const clean = p.time.split(' ')[0];
+        const [hh, mm] = clean.split(':').map(Number);
+        return { name: p.name, time: clean, mins: hh * 60 + mm };
+      });
+      document.getElementById('prayer-box').title = 'Surabaya Hari Ini — ' + cachedPrayers.map(p => `${p.name} ${p.time}`).join(' | ');
+      renderNextPrayer(new Date());
+    } catch {
+      document.getElementById('next-prayer').textContent = 'Mode Offline (Surabaya)';
+    }
+  }
+
+  updateClockAndDates();
+  setInterval(updateClockAndDates, 1000);
+  fetchSurabayaPrayers();
+
+  /* ======================== STATE & COD CHECKLIST ======================== */
+  const codItems = [
+    { id: 'body',    title: 'Body, Sudut & Casing',       sub: 'Cek penyok bekas jatuh, retak baut, atau karet kaki hilang', warnPts: 3, badPts: 8 },
+    { id: 'hinge',   title: 'Engsel / Hinge Layar',       sub: 'Buka-tutup layar: cek kendor, bunyi kretek, atau dudukan baut ngangkat', warnPts: 5, badPts: 14, part: 'Engsel Hinge Laptop' },
+    { id: 'ports',   title: 'Port USB, Type-C, HDMI & Jack', sub: 'Colok flashdisk/charger Type-C ke semua lubang kiri & kanan', warnPts: 5, badPts: 12, part: 'Board USB / Konektor Port' },
+    { id: 'charger', title: 'Charger & Kabel Adaptor',    sub: 'Cek keaslian adaptor, kabel nggak terkelupas & persentase baterai naik', warnPts: 4, badPts: 10, part: 'Charger Original Laptop' },
+    { id: 'bios',    title: 'Bebas Password BIOS / MDM / iCloud', sub: 'Wajib restart masuk BIOS (Windows) atau cek Activation Lock/MDM (Mac)', warnPts: 10, badPts: 45 },
+    { id: 'cooling', title: 'Suara Kipas & Suhu Palmrest', sub: 'Dengerin kipas pas beban naik: bebas bunyi kasar/gesek & body wajar', warnPts: 4, badPts: 10, part: 'Thermal Paste + Cooling Fan' }
+  ];
+
+  const appState = {
+    agentData: null,
+    modules: {
+      screen: null,
+      speaker: null,
+      keyboard: null,
+      cam: null,
+      trackpad: null
+    },
+    cod: {}
+  };
+
+  function renderCodChecklist() {
+    const box = document.getElementById('cod-checklist');
+    box.innerHTML = codItems.map(item => `
+      <div class="check-row">
+        <div>
+          <div class="check-row-title">${item.title}</div>
+          <div class="check-row-sub">${item.sub}</div>
+        </div>
+        <div class="verdict-toggle" data-cod="${item.id}">
+          <button onclick="setCodState('${item.id}','ok',this)">Aman</button>
+          <button onclick="setCodState('${item.id}','warn',this)">Catatan</button>
+          <button onclick="setCodState('${item.id}','bad',this)">Bermasalah</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  renderCodChecklist();
+
+  function setModuleState(mod, val, btn) {
+    const current = appState.modules[mod];
+    appState.modules[mod] = current === val ? null : val;
+    const group = btn.parentElement.querySelectorAll('button');
+    group.forEach(b => b.className = '');
+    if (appState.modules[mod]) {
+      btn.classList.add(`active-${val}`);
+    }
+    const chip = document.getElementById(`chip-${mod}`);
+    if (chip) {
+      chip.className = 'chip-state' + (appState.modules[mod] ? ' ' + appState.modules[mod] : '');
+    }
+    recalculateAll();
+  }
+
+  function setCodState(id, val, btn) {
+    appState.cod[id] = appState.cod[id] === val ? null : val;
+    const group = btn.parentElement.querySelectorAll('button');
+    group.forEach(b => b.className = '');
+    if (appState.cod[id]) {
+      btn.classList.add(`active-${val}`);
+    }
+    const vals = Object.values(appState.cod).filter(Boolean);
+    const chip = document.getElementById('chip-cod');
+    if (vals.includes('bad')) chip.className = 'chip-state bad';
+    else if (vals.includes('warn')) chip.className = 'chip-state warn';
+    else if (vals.length > 0) chip.className = 'chip-state ok';
+    else chip.className = 'chip-state';
+    recalculateAll();
+  }
+
+  /* ======================== PRESETS & AGENT JSON LOADER ======================== */
+  const presets = {
+    m2: {
+      model: 'MacBook Air (Mac14,2)',
+      manufacturer: 'Apple',
+      serial: 'FVFXK928Q6L4',
+      os: 'macOS 15.2 (24C101)',
+      cpu: 'Apple M2',
+      cpu_cores: 8,
+      gpu: 'Apple M2 8-Core GPU',
+      ram_gb: 16,
+      ram_type: 'Unified',
+      storage_type: 'NVMe',
+      storage_health: 'Healthy',
+      disks: [{ model: 'APPLE SSD AP0512Z', type: 'NVMe', size_gb: 500, health: 'Healthy' }],
+      battery_present: true,
+      battery_health: 94,
+      battery_cycles: 86,
+      battery_condition: 'Normal',
+      wifi: true,
+      bluetooth: true,
+      usb_ok: true,
+      pnp_errors: [],
+      fan_detected: false,
+      fan_abnormal: false,
+      agent: 'ZanCheck-macOS v2.0'
+    },
+    asus: {
+      model: 'ASUS ExpertBook B1400CEAE',
+      manufacturer: 'ASUSTeK COMPUTER INC.',
+      serial: 'M9NXCV012345',
+      os: 'Microsoft Windows 11 Pro (26100)',
+      cpu: '11th Gen Intel Core i5-1135G7',
+      cpu_cores: 4,
+      gpu: 'Intel Iris Xe Graphics',
+      ram_gb: 16,
+      ram_type: 'DDR4',
+      ram_speed: 3200,
+      storage_type: 'NVMe',
+      storage_health: 'Healthy',
+      disks: [{ model: 'WD PC SN530 512GB', type: 'NVMe', size_gb: 477, health: 'Healthy' }],
+      battery_present: true,
+      battery_health: 64.5,
+      battery_design_wh: 42,
+      battery_full_wh: 27.1,
+      battery_cycles: 485,
+      battery_condition: 'Replace Soon',
+      wifi: true,
+      bluetooth: true,
+      usb_ok: true,
+      pnp_errors: [],
+      fan_detected: true,
+      fan_abnormal: false,
+      max_temp_c: 56.0,
+      agent: 'ZanCheck-Windows v2.0'
+    },
+    kentang: {
+      model: 'Lenovo IdeaPad 330-14IKB',
+      manufacturer: 'LENOVO',
+      serial: 'PF19ABCD',
+      os: 'Microsoft Windows 10 Home',
+      cpu: 'Intel Core i3-7020U @ 2.30GHz',
+      cpu_cores: 2,
+      gpu: 'Intel HD Graphics 620',
+      ram_gb: 4,
+      ram_type: 'DDR4',
+      ram_speed: 2133,
+      storage_type: 'HDD',
+      storage_health: 'Warning',
+      disks: [{ model: 'ST500LT012-1DG142', type: 'HDD', size_gb: 465, health: 'Warning' }],
+      battery_present: true,
+      battery_health: 48.2,
+      battery_design_wh: 30,
+      battery_full_wh: 14.5,
+      battery_cycles: 790,
+      wifi: false,
+      bluetooth: true,
+      usb_ok: true,
+      pnp_errors: ['Network Controller'],
+      fan_detected: true,
+      fan_abnormal: true,
+      max_temp_c: 93.5,
+      agent: 'ZanCheck-Windows v2.0'
+    }
+  };
+
+  function loadPreset(key) {
+    appState.agentData = presets[key];
+    document.getElementById('clear-agent-btn').style.display = 'inline-flex';
+    document.getElementById('chip-agent').className = 'chip-state ok';
+    renderSpecs(appState.agentData);
+    recalculateAll();
+    showToast(`Simulasi "${appState.agentData.model}" dimuat!`);
+  }
+
+  function clearAgentData() {
+    appState.agentData = null;
+    document.getElementById('clear-agent-btn').style.display = 'none';
+    document.getElementById('specs-container').style.display = 'none';
+    document.getElementById('agent-file').value = '';
+    document.getElementById('chip-agent').className = 'chip-state';
+    recalculateAll();
+    showToast('Data JSON direset');
+  }
+
+  function handleFileSelect(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    readJsonFile(file);
+  }
+
+  function readJsonFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const cleanText = e.target.result.replace(/^\uFEFF/, '').trim();
+        const parsed = JSON.parse(cleanText);
+        appState.agentData = parsed;
+        document.getElementById('clear-agent-btn').style.display = 'inline-flex';
+        document.getElementById('chip-agent').className = 'chip-state ok';
+        renderSpecs(parsed);
+        recalculateAll();
+        showToast(`Laporan ${parsed.model || 'Laptop'} berhasil dimuat!`);
+      } catch {
+        showToast('Format file JSON nggak valid bro!');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Drag & Drop support
+  const dz = document.getElementById('dropzone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+  dz.addEventListener('drop', e => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readJsonFile(f);
+  });
+
+  function escHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function renderSpecs(d) {
+    const box = document.getElementById('specs-container');
+    const grid = document.getElementById('specs-grid');
+    box.style.display = 'block';
+
+    const diskSummary = Array.isArray(d.disks) && d.disks.length
+      ? d.disks.map(x => `${x.type} ${x.size_gb ? x.size_gb + 'GB' : ''}`).join(', ')
+      : (d.storage_type || 'Unknown');
+
+    const batVal = d.battery_present === false
+      ? 'Tanpa Baterai'
+      : (d.battery_health != null ? `${d.battery_health}%` : 'Tidak Terbaca');
+
+    const batSub = [
+      d.battery_cycles != null ? `${d.battery_cycles} cycle` : null,
+      (d.battery_full_wh && d.battery_design_wh) ? `${d.battery_full_wh}/${d.battery_design_wh} Wh` : (d.battery_design_wh ? `${d.battery_design_wh} Wh` : null)
+    ].filter(Boolean).join(' · ') || (d.battery_condition || 'Cek manual');
+
+    const tempStr = d.max_temp_c != null ? `${d.max_temp_c}°C` : (d.fan_abnormal ? 'Abnormal' : 'Normal / OS Managed');
+
+    const items = [
+      { k: 'Model Unit', v: d.model || 'Laptop', s: d.serial ? `SN: ${d.serial}` : (d.manufacturer || '-') },
+      { k: 'Prosesor (CPU)', v: d.cpu || '-', s: d.cpu_cores ? `${d.cpu_cores} Core${d.cpu_threads ? ' / ' + d.cpu_threads + ' Thread' : ''}` : (d.os || '') },
+      { k: 'Grafis (GPU)', v: d.gpu || 'Integrated', s: d.os || '-' },
+      { k: 'Memori RAM', v: d.ram_gb ? `${d.ram_gb} GB ${d.ram_type || ''}` : '-', s: d.ram_speed ? `${d.ram_speed} MT/s` : (d.ram_slots_used ? `${d.ram_slots_used} slot terpakai` : 'Onboard / Standar') },
+      { k: 'Storage & SMART', v: diskSummary, s: `Health: ${d.storage_health || 'Healthy'}` },
+      { k: 'Battery Health', v: batVal, s: batSub },
+      { k: 'Konektivitas', v: `WiFi ${d.wifi === false ? '❌' : '✅'} · BT ${d.bluetooth === false ? '❌' : '✅'}`, s: d.usb_ok === false ? '⚠️ Cek Port USB' : 'Controller USB OK' },
+      { k: 'Suhu & Kipas', v: tempStr, s: (d.pnp_errors && d.pnp_errors.length) ? `⚠️ ${d.pnp_errors.length} Device Error` : 'Device Manager Bersih' }
+    ];
+
+    grid.innerHTML = items.map(it => `
+      <div class="spec-tile">
+        <div class="k">${escHtml(it.k)}</div>
+        <div class="v">${escHtml(it.v)}</div>
+        <div class="s">${escHtml(it.s)}</div>
+      </div>
+    `).join('');
+  }
+
+  /* ======================== SMART SCORING ENGINE ======================== */
+  function recalculateAll() {
+    let score = 100;
+    const notes = [];
+    const recs = [];
+    const d = appState.agentData;
+    const modelName = (d && d.model) ? d.model.replace(/\(.*?\)/g, '').trim() : 'laptop';
+
+    if (d) {
+      // 1. Battery scoring
+      if (d.battery_present === false) {
+        score -= 25;
+        notes.push({ text: 'Baterai tidak terdeteksi / dilepas', delta: -25, color: 'var(--red)' });
+        recs.push({ part: 'Baterai Internal', reason: 'Baterai tidak terdeteksi di sistem', query: `baterai original ${modelName}` });
+      } else if (typeof d.battery_health === 'number') {
+        const bh = d.battery_health;
+        if (bh < 55) {
+          score -= 24;
+          notes.push({ text: `Battery Health kritis (${bh}%)`, delta: -24, color: 'var(--red)' });
+          recs.push({ part: 'Baterai Laptop', reason: `Health sisa ${bh}% — rawan drop mendadak`, query: `battery ${modelName} ${d.battery_design_wh ? d.battery_design_wh + 'Wh' : 'original'}` });
+        } else if (bh < 72) {
+          score -= 14;
+          notes.push({ text: `Battery Health mulai drop (${bh}%)`, delta: -14, color: 'var(--amber)' });
+          recs.push({ part: 'Baterai Laptop', reason: `Health ${bh}% — siapkan dana ganti baterai / nego`, query: `baterai ${modelName} original` });
+        } else if (bh < 82) {
+          score -= 6;
+          notes.push({ text: `Battery Health pemakaian wajar (${bh}%)`, delta: -6, color: 'var(--amber)' });
+        } else {
+          notes.push({ text: `Battery Health prima (${bh}%${d.battery_cycles ? ' · ' + d.battery_cycles + ' cycle' : ''})`, delta: 0, color: 'var(--green)' });
+        }
+
+        if (d.battery_cycles && d.battery_cycles > 600 && bh >= 72) {
+          score -= 4;
+          notes.push({ text: `Cycle count baterai tinggi (${d.battery_cycles}x)`, delta: -4, color: 'var(--amber)' });
+        }
+      }
+
+      // 2. RAM scoring
+      if (typeof d.ram_gb === 'number') {
+        if (d.ram_gb < 8) {
+          score -= 12;
+          notes.push({ text: `RAM cuma ${d.ram_gb} GB (kurang buat multitasking modern)`, delta: -12, color: 'var(--red)' });
+          if (d.ram_type !== 'Unified') {
+            recs.push({ part: 'Upgrade RAM 8GB/16GB', reason: `Kapasitas saat ini ${d.ram_gb} GB`, query: `RAM SODIMM ${d.ram_type || 'DDR4'} ${d.ram_speed || ''} 8GB laptop`.replace(/\s+/g, ' ').trim() });
+          }
+        } else if (d.ram_gb === 8) {
+          score -= 2;
+          notes.push({ text: `RAM 8 GB ${d.ram_type || ''} (cukup harian, 16 GB lebih lega)`, delta: -2, color: 'var(--cyan)' });
+        } else {
+          notes.push({ text: `RAM lega ${d.ram_gb} GB ${d.ram_type || ''}`, delta: 0, color: 'var(--green)' });
+        }
+      }
+
+      // 3. Storage & SMART health
+      if (d.storage_health && d.storage_health !== 'Healthy' && d.storage_health !== 'OK') {
+        score -= 25;
+        notes.push({ text: `SMART Storage ${d.storage_health} (rawan bad sector/data hilang!)`, delta: -25, color: 'var(--red)' });
+        recs.push({ part: 'SSD NVMe / SATA Baru', reason: 'Status SMART storage Warning/Unhealthy', query: `SSD NVMe 512GB laptop ${modelName}` });
+      } else if (d.storage_type === 'HDD') {
+        score -= 14;
+        notes.push({ text: 'Masih pakai Hardisk HDD mekanik (lemot)', delta: -14, color: 'var(--amber)' });
+        recs.push({ part: 'Upgrade SSD', reason: 'Booting & buka aplikasi jauh lebih ngebut pakai SSD', query: `SSD 512GB laptop ${modelName}` });
+      } else if (d.storage_type) {
+        notes.push({ text: `Storage cepat (${d.storage_type}) & SMART sehat`, delta: 0, color: 'var(--green)' });
+      }
+
+      // 4. Connectivity & Device Manager
+      if (d.wifi === false) {
+        score -= 12;
+        notes.push({ text: 'Modul WiFi tidak terdeteksi / bermasalah', delta: -12, color: 'var(--red)' });
+        recs.push({ part: 'WiFi Card M.2 / USB', reason: 'Hardware WiFi tidak terbaca', query: `Intel AX210 WiFi card laptop` });
+      }
+      if (d.bluetooth === false) {
+        score -= 4;
+        notes.push({ text: 'Bluetooth tidak aktif / tidak terbaca', delta: -4, color: 'var(--amber)' });
+      }
+      if (d.usb_ok === false) {
+        score -= 10;
+        notes.push({ text: 'Controller USB error di sistem', delta: -10, color: 'var(--red)' });
+      }
+      if (Array.isArray(d.pnp_errors) && d.pnp_errors.length > 0) {
+        score -= 6;
+        notes.push({ text: `Device Manager warning: ${d.pnp_errors.slice(0, 2).join(', ')}`, delta: -6, color: 'var(--amber)' });
+      }
+
+      // 5. Thermal & Fan
+      if (d.fan_abnormal === true) {
+        score -= 12;
+        notes.push({ text: `Cooling/suhu tinggi (${d.max_temp_c ? d.max_temp_c + '°C' : 'Abnormal'})`, delta: -12, color: 'var(--red)' });
+        recs.push({ part: 'Cooling Fan & Thermal Paste', reason: 'Suhu idle panas / kipas abnormal', query: `cooling fan ${modelName}` });
+      } else if (d.max_temp_c && d.max_temp_c > 80) {
+        score -= 5;
+        notes.push({ text: `Suhu agak hangat (${d.max_temp_c}°C) — sarankan repasta`, delta: -5, color: 'var(--amber)' });
+      }
+    }
+
+    // 6. Interactive Browser Test Deductions
+    const modRules = {
+      screen:   { name: 'Layar', warn: 7, bad: 20, part: `LCD LED Panel ${modelName}`, reason: 'Layar ada dead pixel / garis / whitespot parah' },
+      speaker:  { name: 'Speaker', warn: 4, bad: 9, part: `Speaker Internal ${modelName}`, reason: 'Suara speaker pecah / sember / mati sebelah' },
+      keyboard: { name: 'Keyboard', warn: 5, bad: 15, part: `Keyboard ${modelName}`, reason: 'Ada tombol mati atau switch chattering' },
+      cam:      { name: 'Webcam & Mic', warn: 3, bad: 8, part: 'Webcam / Eksternal Cam', reason: 'Kamera atau mikrofon laptop bermasalah' },
+      trackpad: { name: 'Trackpad', warn: 4, bad: 11, part: `Touchpad Trackpad ${modelName}`, reason: 'Trackpad loncat / klik macet' }
+    };
+
+    Object.entries(appState.modules).forEach(([k, val]) => {
+      if (!val) return;
+      const r = modRules[k];
+      if (val === 'ok') {
+        notes.push({ text: `Tes ${r.name}: Lolos & normal`, delta: 0, color: 'var(--green)' });
+      } else if (val === 'warn') {
+        score -= r.warn;
+        notes.push({ text: `Tes ${r.name}: Ada catatan ringan`, delta: -r.warn, color: 'var(--amber)' });
+      } else if (val === 'bad') {
+        score -= r.bad;
+        notes.push({ text: `Tes ${r.name}: Bermasalah / rusak`, delta: -r.bad, color: 'var(--red)' });
+        recs.push({ part: r.part, reason: r.reason, query: r.part });
+      }
     });
-  } else if (data.fan_detected === false) {
-    notes.push('Kipas: sensor tidak terdeteksi (normal di beberapa laptop)');
+
+    // 7. Physical COD Checklist Deductions
+    codItems.forEach(item => {
+      const val = appState.cod[item.id];
+      if (!val) return;
+      if (val === 'ok') {
+        notes.push({ text: `Fisik ${item.title}: Aman`, delta: 0, color: 'var(--green)' });
+      } else if (val === 'warn') {
+        score -= item.warnPts;
+        notes.push({ text: `${item.title}: Ada minus pemakaian`, delta: -item.warnPts, color: 'var(--amber)' });
+      } else if (val === 'bad') {
+        score -= item.badPts;
+        notes.push({ text: `${item.title}: Rusak / bermasalah berat`, delta: -item.badPts, color: 'var(--red)' });
+        if (item.part) {
+          recs.push({ part: item.part, reason: `${item.title} perlu perbaikan/penggantian`, query: `${item.part} ${modelName}` });
+        }
+      }
+    });
+
+    const hasAnyInput = Boolean(d) || Object.values(appState.modules).some(Boolean) || Object.values(appState.cod).some(Boolean);
+    score = Math.max(15, Math.min(100, Math.round(score)));
+
+    // Render Ring & Score
+    const circumference = 440;
+    const offset = circumference - (score / 100) * circumference;
+    document.getElementById('score-ring').style.strokeDashoffset = offset;
+    document.getElementById('final-score').textContent = `${score}%`;
+    document.getElementById('header-score').textContent = `${score}%`;
+    document.getElementById('score-source-lbl').textContent = d ? 'Agent + Tes Fisik' : (hasAnyInput ? 'Tes Interaktif' : 'Belum Dicek');
+
+    const vBadge = document.getElementById('verdict-badge');
+    const vDesc  = document.getElementById('verdict-desc');
+    const hDot   = document.getElementById('header-dot');
+    const hVerd  = document.getElementById('header-verdict');
+
+    if (!hasAnyInput) {
+      vBadge.textContent = 'SIAP INSPEKSI';
+      vBadge.style.background = 'rgba(56, 189, 248, 0.16)';
+      vBadge.style.color = 'var(--cyan)';
+      vDesc.textContent = 'Upload JSON dari Agent atau klik tombol status di tiap modul tes buat dapetin rekomendasi beli.';
+      hDot.style.background = 'var(--cyan)';
+      hVerd.textContent = 'SIAP CEK';
+    } else if (score >= 86) {
+      vBadge.textContent = 'LAYAK SIKAT!';
+      vBadge.style.background = 'rgba(52, 211, 153, 0.18)';
+      vBadge.style.color = 'var(--green)';
+      vDesc.textContent = 'Kondisi unit seger banget bro! Minus minim atau bahkan mulus total. Tinggal nego tipis bensin & bungkus.';
+      hDot.style.background = 'var(--green)';
+      hVerd.textContent = 'LAYAK SIKAT';
+    } else if (score >= 70) {
+      vBadge.textContent = 'NEGO HARGA!';
+      vBadge.style.background = 'rgba(251, 191, 36, 0.18)';
+      vBadge.style.color = 'var(--amber)';
+      vDesc.textContent = 'Unit masih layak pakai, tapi ada komponen aus/catatan. Minta penjual potong harga sesuai estimasi part di bawah!';
+      hDot.style.background = 'var(--amber)';
+      hVerd.textContent = 'NEGO HARGA';
+    } else if (score >= 55) {
+      vBadge.textContent = 'NEGO KERAS / WASPADA';
+      vBadge.style.background = 'rgba(255, 140, 55, 0.2)';
+      vBadge.style.color = 'var(--orange)';
+      vDesc.textContent = 'PR-nya lumayan kerasa di kantong. Cuma ambil kalau harganya miring jauh di bawah pasaran!';
+      hDot.style.background = 'var(--orange)';
+      hVerd.textContent = 'WASPADA';
+    } else {
+      vBadge.textContent = 'SKIP AJA BRO!';
+      vBadge.style.background = 'rgba(251, 113, 133, 0.2)';
+      vBadge.style.color = 'var(--red)';
+      vDesc.textContent = 'Penyakitnya berat atau biaya jajan sparepart-nya bakal bikin boncos. Mending cari unit lain yang lebih sehat.';
+      hDot.style.background = 'var(--red)';
+      hVerd.textContent = 'SKIP!';
+    }
+
+    // Breakdown list
+    const bList = document.getElementById('breakdown-list');
+    if (notes.length === 0) {
+      bList.innerHTML = `<div class="note-item" style="justify-content:center;color:var(--muted)">Belum ada poin pengurangan — mulai tes sekarang.</div>`;
+    } else {
+      // Show deductions first, then green passes
+      const sorted = [...notes].sort((a, b) => a.delta - b.delta);
+      bList.innerHTML = sorted.map(n => `
+        <div class="note-item">
+          <span>${escHtml(n.text)}</span>
+          <span class="note-delta" style="color:${n.color}">${n.delta === 0 ? 'OK' : n.delta + ' pts'}</span>
+        </div>
+      `).join('');
+    }
+
+    // Recommendations with Tokopedia & Shopee search links
+    const rBox = document.getElementById('recommendations-box');
+    if (!hasAnyInput) {
+      rBox.innerHTML = '';
+    } else if (recs.length === 0) {
+      rBox.innerHTML = `<div style="margin-top:8px;padding:11px 14px;border-radius:12px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:var(--green);font-size:0.8rem;font-weight:600">✅ Nggak ada part wajib diganti saat ini. Aman jaya!</div>`;
+    } else {
+      rBox.innerHTML = `
+        <div style="font-size:0.8rem;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.05em">🔧 Estimasi Part Pengganti (${recs.length})</div>
+        ${recs.map(r => {
+          const qEnc = encodeURIComponent(r.query);
+          return `
+            <div class="rec-card">
+              <div class="rec-top">
+                <span>${escHtml(r.part)}</span>
+              </div>
+              <div class="rec-reason">${escHtml(r.reason)} · Keyword: <code>${escHtml(r.query)}</code></div>
+              <div class="shop-links">
+                <a class="shop-btn tokped" href="https://www.tokopedia.com/search?st=product&q=${qEnc}" target="_blank" rel="noopener noreferrer">Cari di Tokopedia ↗</a>
+                <a class="shop-btn shopee" href="https://shopee.co.id/search?keyword=${qEnc}" target="_blank" rel="noopener noreferrer">Cari di Shopee ↗</a>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    appState.lastComputed = { score, verdict: vBadge.textContent, notes, recs };
   }
-  score = Math.max(35, Math.min(98, Math.round(score)));
-  document.getElementById('result').style.display = 'block';
-  document.getElementById('final-score').textContent = score + '%';
-  let verdict = score >= 85 ? 'LAYAK BELI' : score < 55 ? 'SKIP' : 'NEGOSIASI';
-  document.getElementById('verdict').textContent = verdict;
-  document.getElementById('verdict').style.color = score >= 85 ? '#4ade80' : score < 55 ? '#f87171' : '#fbbf24';
-  document.getElementById('breakdown').innerHTML = notes.map(n => '• ' + n).join('<br>');
-  document.getElementById('recommendations').innerHTML = recs.length ? '<h4 style="color:#fbbf24;margin-bottom:8px">Rekomendasi Ganti Part</h4>' + recs.map(r => `<div style="margin-bottom:10px;padding:10px;background:#111;border-radius:8px"><strong>${r.part}</strong> — ${r.reason}<br><span style="color:#9a9588;font-size:0.85rem">Search: ${r.spec}</span></div>`).join('') : '<div style="color:#4ade80">Tidak ada part wajib diganti</div>';
-}
-function getWeton(date) {
-  const ref = new Date(1945, 7, 17);
-  const diff = Math.floor((date - ref) / 86400000);
-  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-  const pasaran = ['Legi','Pahing','Pon','Wage','Kliwon'];
-  return days[date.getDay()] + ' ' + pasaran[((diff % 5) + 5) % 5];
-}
-async function loadDates() {
-  const now = new Date();
-  document.getElementById('gregorian').textContent = now.toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
-  document.getElementById('jawa').textContent = getWeton(now);
-  try { document.getElementById('hijri').textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {day:'numeric', month:'long', year:'numeric'}).format(now) + ' H'; } catch {}
-  try {
-    const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Surabaya&country=Indonesia&method=20');
-    const json = await res.json();
-    const t = json.data.timings;
-    const prayers = [{name:'Subuh',time:t.Fajr},{name:'Dzuhur',time:t.Dhuhr},{name:'Ashar',time:t.Asr},{name:'Maghrib',time:t.Maghrib},{name:'Isya',time:t.Isha}];
-    const nowMins = now.getHours()*60 + now.getMinutes();
-    const next = prayers.find(p => { const [h,m]=p.time.split(':').map(Number); return h*60+m > nowMins; }) || prayers[0];
-    document.getElementById('next-prayer').textContent = `Sholat berikutnya (Surabaya): ${next.name} ${next.time}`;
-  } catch {}
-}
-loadDates();
+  recalculateAll();
+
+  function copyWaSummary() {
+    const c = appState.lastComputed || { score: 100, verdict: 'SIAP INSPEKSI', notes: [], recs: [] };
+    const d = appState.agentData;
+    const lines = [
+      `*LAPORAN INSPEKSI ZANCHECK* 💻`,
+      d ? `Unit: *${d.model}* (${d.cpu || '-'} / ${d.ram_gb || '-'}GB / ${d.storage_type || '-'})` : `Unit: Inspeksi Manual`,
+      `Skor Kelayakan: *${c.score}% — ${c.verdict}*`,
+      ``
+    ];
+    if (c.notes.length) {
+      lines.push(`*Catatan Pengecekan:*`);
+      c.notes.forEach(n => lines.push(`${n.delta < 0 ? '⚠️' : '✅'} ${n.text} (${n.delta === 0 ? 'OK' : n.delta})`));
+      lines.push(``);
+    }
+    if (c.recs.length) {
+      lines.push(`*Estimasi Part Perlu Diganti:*`);
+      c.recs.forEach(r => lines.push(`🔧 ${r.part} — ${r.reason}`));
+      lines.push(``);
+    }
+    lines.push(`Dicek pakai ZanCheck · https://zancheck.zandev.id`);
+    copyText(lines.join('\n'), 'Ringkasan laporan siap tempel ke WhatsApp!');
+  }
+
+  /* ======================== 1. SCREEN & DEAD PIXEL + HZ ======================== */
+  const dpColors = [
+    { name: 'Merah (Cek Subpixel R)', bg: '#ff0000' },
+    { name: 'Hijau (Cek Subpixel G)', bg: '#00ff00' },
+    { name: 'Biru (Cek Subpixel B)',  bg: '#0000ff' },
+    { name: 'Putih Polos (Cek Whitespot & Jamur)', bg: '#ffffff' },
+    { name: 'Hitam Pekat (Cek Backlight Bleed & Stuck Pixel)', bg: '#000000' },
+    { name: 'Abu-abu 50% (Cek Burn-in / Image Retention)', bg: '#7f7f7f' },
+    { name: 'Kuning (Yellow)', bg: '#ffff00' },
+    { name: 'Cyan', bg: '#00ffff' },
+    { name: 'gradasi Banding Test', bg: 'linear-gradient(90deg, #000000, #ff2e93, #ff8c37, #ffffff)' }
+  ];
+  let dpIndex = 0;
+  let hudTimer = null;
+
+  function initScreenMetrics() {
+    const dpr = window.devicePixelRatio || 1;
+    const physW = Math.round(window.screen.width * dpr);
+    const physH = Math.round(window.screen.height * dpr);
+    document.getElementById('scr-res').textContent = `${physW} × ${physH}`;
+    document.getElementById('scr-dpr').textContent = `${Math.round(dpr * 100)}% (${dpr}x)`;
+
+    const sw = document.getElementById('color-swatches');
+    sw.innerHTML = dpColors.map((c, idx) => `
+      <div class="swatch" title="${c.name}" style="background:${c.bg}" onclick="startDeadPixel(${idx})"></div>
+    `).join('');
+
+    // Measure live refresh rate Hz
+    let frames = 0;
+    let start = performance.now();
+    function tick(now) {
+      frames++;
+      if (now - start >= 1000) {
+        const fps = Math.round((frames * 1000) / (now - start));
+        document.getElementById('scr-hz').textContent = `${fps} Hz`;
+        frames = 0;
+        start = now;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  initScreenMetrics();
+
+  function applyDpColor() {
+    const ov = document.getElementById('deadpixel-overlay');
+    const hud = document.getElementById('dp-hud');
+    const cur = dpColors[dpIndex];
+    ov.style.background = cur.bg;
+    document.getElementById('dp-color-name').textContent = `${dpIndex + 1}/${dpColors.length} · ${cur.name}`;
+    hud.classList.remove('fade');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => hud.classList.add('fade'), 1600);
+  }
+
+  function startDeadPixel(idx = 0) {
+    dpIndex = idx;
+    const ov = document.getElementById('deadpixel-overlay');
+    ov.style.display = 'flex';
+    if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {});
+    applyDpColor();
+  }
+
+  function nextDeadPixelColor(step = 1) {
+    dpIndex = (dpIndex + step + dpColors.length) % dpColors.length;
+    applyDpColor();
+  }
+
+  function stopDeadPixel() {
+    const ov = document.getElementById('deadpixel-overlay');
+    ov.style.display = 'none';
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.getElementById('deadpixel-overlay').style.display === 'flex') {
+      // Allow ESC from fullscreen to also close the overlay cleanly
+      document.getElementById('deadpixel-overlay').style.display = 'none';
+    }
+  });
+
+  /* ======================== 2. KEYBOARD + CHATTERING DETECTOR ======================== */
+  const kbLayout = [
+    [
+      { c: 'Escape', l: 'Esc', fn: 1 }, { c: 'F1', l: 'F1', fn: 1 }, { c: 'F2', l: 'F2', fn: 1 }, { c: 'F3', l: 'F3', fn: 1 },
+      { c: 'F4', l: 'F4', fn: 1 }, { c: 'F5', l: 'F5', fn: 1 }, { c: 'F6', l: 'F6', fn: 1 }, { c: 'F7', l: 'F7', fn: 1 },
+      { c: 'F8', l: 'F8', fn: 1 }, { c: 'F9', l: 'F9', fn: 1 }, { c: 'F10', l: 'F10', fn: 1 }, { c: 'F11', l: 'F11', fn: 1 },
+      { c: 'F12', l: 'F12', fn: 1 }, { c: 'Delete', l: 'Del', fn: 1 }
+    ],
+    [
+      { c: 'Backquote', l: '`' }, { c: 'Digit1', l: '1' }, { c: 'Digit2', l: '2' }, { c: 'Digit3', l: '3' },
+      { c: 'Digit4', l: '4' }, { c: 'Digit5', l: '5' }, { c: 'Digit6', l: '6' }, { c: 'Digit7', l: '7' },
+      { c: 'Digit8', l: '8' }, { c: 'Digit9', l: '9' }, { c: 'Digit0', l: '0' }, { c: 'Minus', l: '-' },
+      { c: 'Equal', l: '=' }, { c: 'Backspace', l: 'Backspace', w: 'w-18' }
+    ],
+    [
+      { c: 'Tab', l: 'Tab', w: 'w-15' }, { c: 'KeyQ', l: 'Q' }, { c: 'KeyW', l: 'W' }, { c: 'KeyE', l: 'E' },
+      { c: 'KeyR', l: 'R' }, { c: 'KeyT', l: 'T' }, { c: 'KeyY', l: 'Y' }, { c: 'KeyU', l: 'U' },
+      { c: 'KeyI', l: 'I' }, { c: 'KeyO', l: 'O' }, { c: 'KeyP', l: 'P' }, { c: 'BracketLeft', l: '[' },
+      { c: 'BracketRight', l: ']' }, { c: 'Backslash', l: '\\', w: 'w-15' }
+    ],
+    [
+      { c: 'CapsLock', l: 'Caps', w: 'w-18' }, { c: 'KeyA', l: 'A' }, { c: 'KeyS', l: 'S' }, { c: 'KeyD', l: 'D' },
+      { c: 'KeyF', l: 'F' }, { c: 'KeyG', l: 'G' }, { c: 'KeyH', l: 'H' }, { c: 'KeyJ', l: 'J' },
+      { c: 'KeyK', l: 'K' }, { c: 'KeyL', l: 'L' }, { c: 'Semicolon', l: ';' }, { c: 'Quote', l: "'" },
+      { c: 'Enter', l: 'Enter', w: 'w-22' }
+    ],
+    [
+      { c: 'ShiftLeft', l: 'Shift', w: 'w-22' }, { c: 'KeyZ', l: 'Z' }, { c: 'KeyX', l: 'X' }, { c: 'KeyC', l: 'C' },
+      { c: 'KeyV', l: 'V' }, { c: 'KeyB', l: 'B' }, { c: 'KeyN', l: 'N' }, { c: 'KeyM', l: 'M' },
+      { c: 'Comma', l: ',' }, { c: 'Period', l: '.' }, { c: 'Slash', l: '/' }, { c: 'ShiftRight', l: 'Shift', w: 'w-18' },
+      { c: 'ArrowUp', l: '▲' }
+    ],
+    [
+      { c: 'ControlLeft', l: 'Ctrl', w: 'w-15' }, { c: 'MetaLeft', l: 'Win/⌘' }, { c: 'AltLeft', l: 'Alt' },
+      { c: 'Space', l: 'Space', w: 'w-space' }, { c: 'AltRight', l: 'Alt' }, { c: 'ControlRight', l: 'Ctrl' },
+      { c: 'ArrowLeft', l: '◀' }, { c: 'ArrowDown', l: '▼' }, { c: 'ArrowRight', l: '▶' }
+    ]
+  ];
+
+  const testedKeys = new Set();
+  const heldKeys = new Set();
+  const lastKeyUpTime = {};
+  const chatterKeys = new Set();
+  let maxNkro = 0;
+
+  function renderKeyboard() {
+    const container = document.getElementById('kb-container');
+    let total = 0;
+    container.innerHTML = kbLayout.map(row => `
+      <div class="kb-row">
+        ${row.map(k => {
+          total++;
+          const cls = ['keycap', k.w || '', k.fn ? 'fn-key' : ''].filter(Boolean).join(' ');
+          return `<div class="${cls}" id="kc-${k.c}">${escHtml(k.l)}</div>`;
+        }).join('')}
+      </div>
+    `).join('');
+    document.getElementById('kb-total').textContent = total;
+  }
+  renderKeyboard();
+
+  function resetKeyboard() {
+    testedKeys.clear();
+    heldKeys.clear();
+    chatterKeys.clear();
+    maxNkro = 0;
+    document.querySelectorAll('.keycap').forEach(el => el.classList.remove('tested', 'active', 'chatter'));
+    document.getElementById('kb-count').textContent = '0';
+    document.getElementById('kb-last').textContent = '-';
+    document.getElementById('kb-nkro').textContent = '0';
+    const chEl = document.getElementById('kb-chatter');
+    chEl.textContent = 'Aman (0)';
+    chEl.style.color = 'var(--green)';
+  }
+
+  window.addEventListener('keydown', e => {
+    // Handle Dead Pixel Overlay shortcuts first
+    const dpOpen = document.getElementById('deadpixel-overlay').style.display === 'flex';
+    if (dpOpen) {
+      if (e.key === 'Escape') { e.preventDefault(); stopDeadPixel(); return; }
+      if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); nextDeadPixelColor(1); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); nextDeadPixelColor(-1); return; }
+      return;
+    }
+
+    // Prevent scroll on Space/Arrows when keyboard test lock is checked and not typing in an input
+    if (document.getElementById('kb-lock').checked && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
+        e.preventDefault();
+      }
+    }
+
+    const code = e.code;
+    const el = document.getElementById(`kc-${code}`);
+    document.getElementById('kb-last').textContent = code;
+
+    if (!e.repeat) {
+      const now = performance.now();
+      if (lastKeyUpTime[code] && (now - lastKeyUpTime[code] < 35)) {
+        chatterKeys.add(code);
+        if (el) el.classList.add('chatter');
+        const chEl = document.getElementById('kb-chatter');
+        chEl.textContent = `Terdeteksi (${chatterKeys.size}): ${Array.from(chatterKeys).join(', ')}`;
+        chEl.style.color = 'var(--red)';
+        showToast(`⚠️ Indikasi switch chattering di tombol ${code}!`);
+      }
+
+      heldKeys.add(code);
+      if (heldKeys.size > maxNkro) {
+        maxNkro = heldKeys.size;
+        document.getElementById('kb-nkro').textContent = maxNkro;
+      }
+    }
+
+    if (el) {
+      el.classList.add('active', 'tested');
+      testedKeys.add(code);
+      document.getElementById('kb-count').textContent = testedKeys.size;
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const code = e.code;
+    heldKeys.delete(code);
+    lastKeyUpTime[code] = performance.now();
+    const el = document.getElementById(`kc-${code}`);
+    if (el) el.classList.remove('active');
+  });
+
+  window.addEventListener('blur', () => {
+    heldKeys.clear();
+    document.querySelectorAll('.keycap.active').forEach(el => el.classList.remove('active'));
+  });
+
+  /* ======================== 3. SPEAKER STEREO & BASS SWEEP (WEB AUDIO) ======================== */
+  let audioCtx = null;
+  function playAudioTest(mode) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing'));
+    const btn = document.getElementById(`aud-${mode}`);
+    if (btn) btn.classList.add('playing');
+
+    const now = audioCtx.currentTime;
+    const gain = audioCtx.createGain();
+    const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+
+    if (panner) {
+      panner.pan.value = mode === 'left' ? -1 : mode === 'right' ? 1 : 0;
+      gain.connect(panner);
+      panner.connect(audioCtx.destination);
+    } else {
+      gain.connect(audioCtx.destination);
+    }
+
+    if (mode === 'bass') {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(55, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 2.2);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.55, now + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 2.3);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 2.35);
+      setTimeout(() => btn && btn.classList.remove('playing'), 2350);
+    } else {
+      const notes = mode === 'left' ? [440, 554.37, 659.25] : mode === 'right' ? [523.25, 659.25, 783.99] : [440, 554.37, 659.25, 880];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const nGain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.22);
+        nGain.gain.setValueAtTime(0.001, now + i * 0.22);
+        nGain.gain.linearRampToValueAtTime(0.38, now + i * 0.22 + 0.03);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.35);
+        osc.connect(nGain);
+        nGain.connect(gain);
+        osc.start(now + i * 0.22);
+        osc.stop(now + i * 0.22 + 0.38);
+      });
+      setTimeout(() => btn && btn.classList.remove('playing'), notes.length * 240 + 250);
+    }
+  }
+
+  /* ======================== 4. WEBCAM & MICROPHONE LIVE CHECK ======================== */
+  let mediaStream = null;
+  let micRaf = null;
+
+  async function toggleCamMic() {
+    const video = document.getElementById('cam-video');
+    const ph = document.getElementById('cam-placeholder');
+    const btn = document.getElementById('cam-btn');
+
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+      cancelAnimationFrame(micRaf);
+      video.srcObject = null;
+      video.style.display = 'none';
+      ph.style.display = 'block';
+      document.getElementById('mic-fill').style.width = '0%';
+      btn.textContent = 'Mulai Tes Kamera & Mic';
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: true
+      });
+      video.srcObject = mediaStream;
+      video.style.display = 'block';
+      ph.style.display = 'none';
+      btn.textContent = 'Matikan Kamera & Mic';
+
+      video.onloadedmetadata = () => {
+        const vTrack = mediaStream.getVideoTracks()[0];
+        const label = vTrack ? vTrack.label.split('(')[0].trim() : 'Webcam';
+        document.getElementById('cam-info').textContent = `${label} (${video.videoWidth}×${video.videoHeight})`;
+      };
+
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(mediaStream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      function loopMic() {
+        if (!mediaStream) return;
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = Math.min(100, Math.round((sum / data.length) * 1.8));
+        document.getElementById('mic-fill').style.width = `${avg}%`;
+        document.getElementById('mic-info').textContent = `Level Mic: ${avg}%`;
+        micRaf = requestAnimationFrame(loopMic);
+      }
+      loopMic();
+    } catch {
+      showToast('Izin kamera/mic ditolak atau perangkat tidak ditemukan!');
+    }
+  }
+
+  /* ======================== 5. TRACKPAD & SCROLL TEST ======================== */
+  (function initTrackpad() {
+    const zone = document.getElementById('trackpad-zone');
+    const canvas = document.getElementById('tp-canvas');
+    const ctx = canvas.getContext('2d');
+    let trail = [];
+
+    function resize() {
+      canvas.width = zone.clientWidth;
+      canvas.height = zone.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    setTimeout(resize, 100);
+
+    function drawTrail() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (trail.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(trail[0].x, trail[0].y);
+      for (let i = 1; i < trail.length; i++) {
+        ctx.lineTo(trail[i].x, trail[i].y);
+      }
+      ctx.strokeStyle = '#ff2e93';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    zone.addEventListener('mousemove', e => {
+      const r = zone.getBoundingClientRect();
+      const x = Math.round(e.clientX - r.left);
+      const y = Math.round(e.clientY - r.top);
+      trail.push({ x, y });
+      if (trail.length > 35) trail.shift();
+      drawTrail();
+      document.getElementById('tp-coords').textContent = `X: ${x} · Y: ${y}`;
+    });
+
+    zone.addEventListener('mousedown', e => {
+      e.preventDefault();
+      if (e.button === 0) document.getElementById('m-left').classList.add('hit');
+      if (e.button === 1) document.getElementById('m-mid').classList.add('hit');
+      if (e.button === 2) document.getElementById('m-right').classList.add('hit');
+    });
+
+    zone.addEventListener('contextmenu', e => e.preventDefault());
+
+    zone.addEventListener('wheel', e => {
+      e.preventDefault();
+      document.getElementById('m-scroll').classList.add('hit');
+      document.getElementById('tp-coords').textContent = `Scroll ΔX: ${Math.round(e.deltaX)} · ΔY: ${Math.round(e.deltaY)}`;
+    }, { passive: false });
+  })();
 </script>
 </body>
 </html>
