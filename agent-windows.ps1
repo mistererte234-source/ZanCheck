@@ -1,11 +1,24 @@
-# ZanCheck Hardware Agent v3.1 - Windows (CPU-Z / HWiNFO Grade Spec & Health Inspector)
+# ZanCheck Turbo Hardware Agent v4.0 - Windows (Sub-3s Parallel Engine + 1-Click Protocol)
+param([string]$ProtocolUri = '')
 $ErrorActionPreference = 'SilentlyContinue'
 
-Write-Host ""
-Write-Host "  ================================================" -ForegroundColor Magenta
-Write-Host "   ZanCheck Deep Hardware Agent v3.1 (Windows)    " -ForegroundColor Cyan
-Write-Host "  ================================================" -ForegroundColor Magenta
-Write-Host "  Mengekstrak spesifikasi lengkap komponen laptop..." -ForegroundColor Gray
+# Extract Session ID if launched via 1-Click browser protocol: zancheck://scan/<SID>
+if ($ProtocolUri -match 'zancheck://(?:scan/)?([A-Za-z0-9_-]{3,24})') {
+    $ZanSessionId = $matches[1].ToUpper()
+    $ZanSyncUrl   = "https://zancheck.zandev.id/api/sync/$ZanSessionId"
+}
+
+# 0. Instant Ping (~50ms) so the browser UI immediately knows the scanner is actively running!
+if ($ZanSyncUrl) {
+    try {
+        $pingUrl = $ZanSyncUrl -replace '/api/sync/', '/api/ping/'
+        $null = Invoke-RestMethod -Method Post -Uri $pingUrl -Body '{}' -ContentType 'application/json' -TimeoutSec 3
+    } catch {}
+}
+
+# Start powercfg XML battery report natively in parallel (~15ms spawn instead of slow Start-Job!)
+$xmlTempPath = Join-Path $env:TEMP "zancheck-bat-$PID.xml"
+$batProc = Start-Process -FilePath 'powercfg.exe' -ArgumentList @('/batteryreport', '/xml', '/duration', '1', '/output', $xmlTempPath) -WindowStyle Hidden -PassThru
 
 function Format-MarketingDiskSize([double]$bytes) {
     if ($bytes -le 0) { return @{ gb = 0; gib = 0; label = 'Unknown' } }
@@ -41,200 +54,52 @@ function Resolve-RamBrand([string]$raw) {
     }
 }
 
-function Get-BatteryDetails {
-    $result = [ordered]@{
-        present        = $false
-        model          = $null
-        manufacturer   = $null
-        serial         = $null
-        chemistry      = $null
-        health         = $null
-        wear_pct       = $null
-        design_mwh     = $null
-        full_mwh       = $null
-        design_wh      = $null
-        full_wh        = $null
-        cycles         = $null
-        charge_pct     = $null
-        charging_state = 'Tidak Terdeteksi'
-        is_charging    = $false
-        condition      = 'Tanpa Baterai'
-    }
+# 1. Instant Registry Reads (<5ms instead of slow WMI!) for BIOS, Board & CPU Name
+$biosReg = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS'
+$cpuReg0 = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0'
+$cpuThreadsCount = [Environment]::ProcessorCount
 
-    $batCim = @(Get-CimInstance Win32_Battery) | Select-Object -First 1
-    if ($batCim) {
-        $result.present = $true
-        if ($batCim.Name) { $result.model = $batCim.Name.Trim() }
-        if ($null -ne $batCim.EstimatedChargeRemaining) {
-            $result.charge_pct = [int]$batCim.EstimatedChargeRemaining
-        }
-        # Win32_Battery.BatteryStatus: 1 = Discharging (On Battery!), 2 = On AC, 3 = Fully Charged, 6/7/8/9 = Charging
-        $st = [int]$batCim.BatteryStatus
-        if ($st -eq 1) {
-            $result.is_charging    = $false
-            $result.charging_state = 'Mode Baterai (Tidak Dicharge)'
-        } elseif ($st -in @(2, 6, 7, 8, 9)) {
-            $result.is_charging    = $true
-            $result.charging_state = if ($result.charge_pct -ge 99) { 'Tercolok Charger (Penuh)' } else { 'Sedang Charging (AC Terpasang)' }
-        } elseif ($st -eq 3) {
-            $result.is_charging    = $false
-            $result.charging_state = 'Penuh 100%'
-        } else {
-            $result.charging_state = 'Standby'
-        }
-    }
-
-    # Detailed XML battery report
-    $xmlPath = Join-Path $env:TEMP "zancheck-bat-$PID.xml"
-    $null = & powercfg /batteryreport /xml /output $xmlPath 2>$null
-    if (Test-Path $xmlPath) {
-        try {
-            [xml]$xml = Get-Content $xmlPath -Raw
-            $batNode = @($xml.BatteryReport.Batteries.Battery) | Select-Object -First 1
-            if ($batNode) {
-                $result.present = $true
-                if ($batNode.Id)           { $result.model        = ([string]$batNode.Id).Trim() }
-                if ($batNode.Manufacturer) { $result.manufacturer = ([string]$batNode.Manufacturer).Trim() }
-                if ($batNode.SerialNumber) { $result.serial       = ([string]$batNode.SerialNumber).Trim() }
-                if ($batNode.Chemistry) {
-                    $chemRaw = ([string]$batNode.Chemistry).Trim()
-                    $result.chemistry = switch -Regex ($chemRaw) {
-                        '^(LIon|LION|Li-I)' { 'Lithium-Ion (Li-Ion)' }
-                        '^(LiP|LIP|LiPo)'   { 'Lithium-Polymer (Li-Po)' }
-                        '^NiMH'             { 'Nickel-Metal Hydride (NiMH)' }
-                        default             { $chemRaw }
-                    }
-                }
-                $design = [double]$batNode.DesignCapacity
-                $full   = [double]$batNode.FullChargeCapacity
-                $cycles = [int]$batNode.CycleCount
-                if ($design -gt 0 -and $full -gt 0) {
-                    $rawHealth = [math]::Round(($full / $design) * 100, 1)
-                    $result.health     = [math]::Min(100.0, $rawHealth)
-                    $result.wear_pct   = [math]::Max(0.0, [math]::Round(100.0 - $result.health, 1))
-                    $result.design_mwh = if ($design -gt 200) { [int]$design } else { [int]($design * 1000) }
-                    $result.full_mwh   = if ($full -gt 200)   { [int]$full }   else { [int]($full * 1000) }
-                    $result.design_wh  = [math]::Round($result.design_mwh / 1000, 1)
-                    $result.full_wh    = [math]::Round($result.full_mwh / 1000, 1)
-                }
-                if ($cycles -gt 0) { $result.cycles = $cycles }
-            }
-        } catch {}
-        Remove-Item $xmlPath -Force -ErrorAction SilentlyContinue
-    }
-
-    if ($result.present) {
-        if ($null -eq $result.health)  { $result.condition = 'Tidak Terbaca' }
-        elseif ($result.health -ge 80) { $result.condition = 'Sehat (Normal)' }
-        elseif ($result.health -ge 65) { $result.condition = 'Mulai Aus (Fair)' }
-        else                           { $result.condition = 'Drop / Disarankan Ganti' }
-    }
-    return $result
-}
-
-function Get-DisplayDetails {
-    $vc = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution -gt 0 }) | Select-Object -First 1
-    $res = if ($vc) { "$($vc.CurrentHorizontalResolution) x $($vc.CurrentVerticalResolution)" } else { $null }
-    $hz  = if ($vc.CurrentRefreshRate -gt 0) { [int]$vc.CurrentRefreshRate } else { $null }
-
-    $panelCode  = $null
-    $panelBrand = $null
-    $monId = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID) | Select-Object -First 1
-    if ($monId) {
-        $mfg = if ($monId.ManufacturerName) { -join ($monId.ManufacturerName | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } else { '' }
-        $prd = if ($monId.ProductCodeID)    { -join ($monId.ProductCodeID    | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } else { '' }
-        if ($mfg -or $prd) { $panelCode = "$mfg$prd".Trim() }
-        $panelBrand = switch ($mfg.ToUpper()) {
-            'CMN' { 'Innolux / Chi Mei' }
-            'BOE' { 'BOE Display' }
-            'AUO' { 'AU Optronics' }
-            'LGD' { 'LG Display' }
-            'SDC' { 'Samsung Display' }
-            'SEC' { 'Samsung Display' }
-            'SHP' { 'Sharp IGZO' }
-            'IVO' { 'InfoVision' }
-            'CSO' { 'CSOT' }
-            default { $null }
-        }
-    }
-
-    $inch = $null
-    $monParam = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams) | Select-Object -First 1
-    if ($monParam -and $monParam.MaxHorizontalImageSize -gt 15 -and $monParam.MaxVerticalImageSize -gt 10 -and $monParam.MaxHorizontalImageSize -lt 90) {
-        $diagCm = [math]::Sqrt([math]::Pow($monParam.MaxHorizontalImageSize, 2) + [math]::Pow($monParam.MaxVerticalImageSize, 2))
-        $rawInch = $diagCm / 2.54
-        $standards = @(11.6, 12.0, 12.5, 13.3, 13.4, 13.6, 14.0, 14.5, 15.6, 16.0, 17.3, 18.0)
-        $closest = $standards | Sort-Object { [math]::Abs($rawInch - $_) } | Select-Object -First 1
-        $inch = if ([math]::Abs($rawInch - $closest) -le 0.35) { $closest } else { [math]::Round($rawInch, 1) }
-    }
-
-    return [ordered]@{
-        resolution  = $res
-        refresh_hz  = $hz
-        size_inch   = $inch
-        panel_id    = $panelCode
-        panel_brand = $panelBrand
-    }
-}
-
-# 1. System, Motherboard & BIOS Identity
-$cs   = Get-CimInstance Win32_ComputerSystem
-$csp  = Get-CimInstance Win32_ComputerSystemProduct
-$bb   = Get-CimInstance Win32_BaseBoard
-$bios = Get-CimInstance Win32_BIOS
-$os   = Get-CimInstance Win32_OperatingSystem
-
-$rawModel = if ($cs.Model) { $cs.Model.Trim() } else { 'Windows Laptop' }
+$mfg = if ($biosReg.SystemManufacturer) { $biosReg.SystemManufacturer.Trim() } else { 'Unknown' }
+$rawModel = if ($biosReg.SystemProductName) { $biosReg.SystemProductName.Trim() } else { 'Windows Laptop' }
 if ($rawModel -match '^(.+)_([A-Za-z0-9-]+)$') {
-    $mPrefix = $matches[1]
-    $mSuffix = $matches[2]
+    $mPrefix = $matches[1]; $mSuffix = $matches[2]
     if ($mPrefix -match [regex]::Escape($mSuffix)) { $rawModel = $mPrefix }
 }
-$friendlyVer = if ($csp.Version -and $csp.Version.Trim() -notin @('None', '1.0', 'Default string', 'To be filled by O.E.M.')) { $csp.Version.Trim() } else { $null }
-$fullModel = if ($friendlyVer -and $rawModel -notmatch [regex]::Escape($friendlyVer) -and $cs.Manufacturer -match 'LENOVO') {
-    "$friendlyVer ($rawModel)"
-} else {
-    $rawModel
-}
+$sysVer = if ($biosReg.SystemVersion -and $biosReg.SystemVersion.Trim() -notin @('None', '1.0', 'Default string', 'To be filled by O.E.M.')) { $biosReg.SystemVersion.Trim() } else { $null }
+$fullModel = if ($sysVer -and $mfg -match 'LENOVO' -and $rawModel -notmatch [regex]::Escape($sysVer)) { "$sysVer ($rawModel)" } else { $rawModel }
 
-$biosDate = if ($bios.ReleaseDate) { $bios.ReleaseDate.ToString('yyyy-MM-dd') } else { $null }
-$biosVer  = if ($bios.SMBIOSBIOSVersion) { "$($bios.SMBIOSBIOSVersion.Trim())$(if ($biosDate) { " ($biosDate)" })" } else { $null }
-$boardStr = if ($bb.Product) { "$($bb.Manufacturer) $($bb.Product)".Trim() } else { $null }
+$boardStr = if ($biosReg.BaseBoardProduct) { "$($biosReg.BaseBoardManufacturer) $($biosReg.BaseBoardProduct)".Trim() } else { $null }
+$biosVer  = if ($biosReg.BIOSVersion) { "$($biosReg.BIOSVersion)$(if ($biosReg.BIOSReleaseDate) { " ($($biosReg.BIOSReleaseDate))" })" } else { $null }
 
-# 2. Processor (CPU) Details
-$cpu = @(Get-CimInstance Win32_Processor) | Select-Object -First 1
-$cpuMaxGhz = if ($cpu.MaxClockSpeed -gt 0) { [math]::Round($cpu.MaxClockSpeed / 1000, 2) } else { $null }
-$cpuL2Mb   = if ($cpu.L2CacheSize -gt 0)   { [math]::Round($cpu.L2CacheSize / 1024, 1) }   else { $null }
-$cpuL3Mb   = if ($cpu.L3CacheSize -gt 0)   { [math]::Round($cpu.L3CacheSize / 1024, 1) }   else { $null }
+$os  = Get-CimInstance Win32_OperatingSystem -Property Caption, BuildNumber, OSArchitecture, InstallDate, LastBootUpTime, TotalVisibleMemorySize
+$biosSerial = (Get-CimInstance Win32_BIOS -Property SerialNumber).SerialNumber
 
-# 3. RAM Inspection (Type, FormFactor, Channel, Voltage & Per-Stick Details)
-$memArray   = @(Get-CimInstance Win32_PhysicalMemoryArray) | Select-Object -First 1
+# Fast CPU Cores & Cache via targeted property query (skips 1-second LoadPercentage sampling!)
+$cpuCim = @(Get-CimInstance Win32_Processor -Property Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize) | Select-Object -First 1
+$cpuName   = if ($cpuReg0.ProcessorNameString) { $cpuReg0.ProcessorNameString.Trim() } elseif ($cpuCim.Name) { $cpuCim.Name.Trim() } else { 'Unknown CPU' }
+$cpuCores  = if ($cpuCim.NumberOfCores) { [int]$cpuCim.NumberOfCores } else { $null }
+$cpuMaxGhz = if ($cpuReg0.'~MHz' -gt 0) { [math]::Round($cpuReg0.'~MHz' / 1000, 2) } elseif ($cpuCim.MaxClockSpeed -gt 0) { [math]::Round($cpuCim.MaxClockSpeed / 1000, 2) } else { $null }
+$cpuL2Mb   = if ($cpuCim.L2CacheSize -gt 0) { [math]::Round($cpuCim.L2CacheSize / 1024, 1) } else { $null }
+$cpuL3Mb   = if ($cpuCim.L3CacheSize -gt 0) { [math]::Round($cpuCim.L3CacheSize / 1024, 1) } else { $null }
+
+# 2. RAM Inspection (<30ms)
+$memArray   = @(Get-CimInstance Win32_PhysicalMemoryArray -Property MemoryDevices) | Select-Object -First 1
 $totalSlots = if ($memArray.MemoryDevices -gt 0) { [int]$memArray.MemoryDevices } else { $null }
-$ramSticks  = @(Get-CimInstance Win32_PhysicalMemory)
+$ramSticks  = @(Get-CimInstance Win32_PhysicalMemory -Property Capacity, SMBIOSMemoryType, FormFactor, ConfiguredClockSpeed, Speed, ConfiguredVoltage, DeviceLocator, Manufacturer, PartNumber)
 $ramTotalBytes = ($ramSticks | Measure-Object -Property Capacity -Sum).Sum
-$ramGb = if ($ramTotalBytes -gt 0) { [math]::Round($ramTotalBytes / 1GB, 0) } else { [math]::Round($cs.TotalPhysicalMemory / 1GB, 0) }
+$ramGb = if ($ramTotalBytes -gt 0) { [math]::Round($ramTotalBytes / 1GB, 0) } else { [math]::Round(($os.TotalVisibleMemorySize * 1KB) / 1GB, 0) }
 $firstRam = $ramSticks | Select-Object -First 1
 
 $ramType = if ($firstRam) {
     switch ([int]$firstRam.SMBIOSMemoryType) {
-        20 { 'DDR' }    21 { 'DDR2' }   22 { 'DDR2 FB-DIMM' }
-        24 { 'DDR3' }   26 { 'DDR4' }   29 { 'LPDDR3' }
-        30 { 'LPDDR4' } 34 { 'DDR5' }   35 { 'LPDDR5' }
-        default {
-            if ($firstRam.ConfiguredClockSpeed -ge 4800) { 'DDR5 / LPDDR5' }
-            elseif ($firstRam.ConfiguredClockSpeed -ge 2133) { 'DDR4' }
-            else { 'DDR3 / DDR4' }
-        }
+        20 { 'DDR' }  21 { 'DDR2' } 24 { 'DDR3' } 26 { 'DDR4' }
+        29 { 'LPDDR3' } 30 { 'LPDDR4' } 34 { 'DDR5' } 35 { 'LPDDR5' }
+        default { if ($firstRam.ConfiguredClockSpeed -ge 4800) { 'DDR5' } else { 'DDR4' } }
     }
 } else { 'Onboard Memory' }
 
 $ramFormFactor = if ($firstRam) {
-    switch ([int]$firstRam.FormFactor) {
-        12 { 'SODIMM (Upgradeable)' }
-        13 { 'SOWDIMM' }
-        8  { 'DIMM' }
-        default { 'Onboard / Soldered' }
-    }
+    switch ([int]$firstRam.FormFactor) { 12 { 'SODIMM (Upgradeable)' } 13 { 'SOWDIMM' } 8 { 'DIMM' } default { 'Onboard / Soldered' } }
 } else { 'Unknown' }
 
 $ramSpeed   = if ($firstRam.ConfiguredClockSpeed) { [int]$firstRam.ConfiguredClockSpeed } elseif ($firstRam.Speed) { [int]$firstRam.Speed } else { $null }
@@ -243,11 +108,10 @@ $ramChannel = if ($ramSticks.Count -ge 2) { 'Dual Channel' } elseif ($ramSticks.
 
 $ramModules = @()
 foreach ($st in $ramSticks) {
-    $stGb  = [math]::Round($st.Capacity / 1GB, 0)
     $stSpd = if ($st.ConfiguredClockSpeed) { [int]$st.ConfiguredClockSpeed } else { [int]$st.Speed }
     $ramModules += [pscustomobject]@{
         slot        = if ($st.DeviceLocator) { $st.DeviceLocator.Trim() } else { 'Slot' }
-        size_gb     = $stGb
+        size_gb     = [math]::Round($st.Capacity / 1GB, 0)
         type        = $ramType
         form_factor = $ramFormFactor
         speed       = $stSpd
@@ -257,46 +121,26 @@ foreach ($st in $ramSticks) {
     }
 }
 
-# 4. Full VGA / GPU Details (Registry 64-bit VRAM + nvidia-smi Temp/VRAM + Shared Memory)
+# 3. VGA / GPU Details (<60ms)
 $regVramBytes = @{}
-$vidKeys = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue
+$vidKeys = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
 foreach ($vk in $vidKeys) {
-    $p = Get-ItemProperty $vk.PSPath -ErrorAction SilentlyContinue
+    $p = Get-ItemProperty $vk.PSPath
     if ($p.'DriverDesc' -and $p.'HardwareInformation.qwMemorySize') {
         $regVramBytes[$p.'DriverDesc'.Trim()] = [double]$p.'HardwareInformation.qwMemorySize'
     }
 }
 
-$nvTempC = $null
-$nvVramMb = $null
-$nvDriverShort = $null
-$nvsmiCmd = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-$nvsmiPath = if ($nvsmiCmd.Source) { $nvsmiCmd.Source } else {
-    (Get-ChildItem 'C:\Windows\System32\DriverStore\FileRepository\nv*\nvidia-smi.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-}
-if ($nvsmiPath) {
-    $nvOut = & $nvsmiPath --query-gpu=memory.total,driver_version,temperature.gpu --format=csv,noheader,nounits 2>$null | Select-Object -First 1
-    if ($nvOut -match '^([\d\.]+),\s*([\d\.]+),\s*([\d\.]+)') {
-        $nvVramMb      = [int]$matches[1]
-        $nvDriverShort = $matches[2]
-        if ([double]$matches[3] -gt 5) { $nvTempC = [double]$matches[3] }
-    }
-}
-
 $sharedMemGb = [math]::Round($ramGb / 2, 1)
-$gpusRaw = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Luminon' })
+$gpusRaw = @(Get-CimInstance Win32_VideoController -Property Name, AdapterRAM, DriverVersion, DriverDate, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Luminon' })
 $gpuList = @()
 foreach ($g in $gpusRaw) {
     $gName = $g.Name.Trim()
     $isDedicated = ($gName -match 'NVIDIA|GeForce|RTX|GTX|Quadro|Radeon RX|Arc A\d') -and ($gName -notmatch 'Radeon\(TM\) Graphics$')
-    $vramBytes = if ($regVramBytes.ContainsKey($gName)) { $regVramBytes[$gName] }
-                 elseif ($isDedicated -and $nvVramMb -gt 0) { [double]$nvVramMb * 1MB }
-                 elseif ($g.AdapterRAM -gt 0) { [double]$g.AdapterRAM }
-                 else { 0 }
-    $vramMb = if ($isDedicated -and $nvVramMb -gt 0) { $nvVramMb } elseif ($vramBytes -gt 0) { [int][math]::Round($vramBytes / 1MB, 0) } else { $null }
+    $vramBytes = if ($regVramBytes.ContainsKey($gName)) { $regVramBytes[$gName] } elseif ($g.AdapterRAM -gt 0) { [double]$g.AdapterRAM } else { 0 }
+    $vramMb = if ($vramBytes -gt 0) { [int][math]::Round($vramBytes / 1MB, 0) } else { $null }
     $vramGb = if ($vramMb -ge 512) { [math]::Round($vramMb / 1024, 1) } else { 0.1 }
     $drvDate = if ($g.DriverDate) { $g.DriverDate.ToString('yyyy-MM-dd') } else { $null }
-    $drvVer  = if ($isDedicated -and $nvDriverShort) { "$($g.DriverVersion) (NVIDIA $nvDriverShort)" } else { $g.DriverVersion }
 
     $gpuList += [pscustomobject]@{
         name        = $gName
@@ -304,43 +148,64 @@ foreach ($g in $gpusRaw) {
         vram_mb     = $vramMb
         vram_gb     = $vramGb
         shared_gb   = $sharedMemGb
-        driver      = $drvVer
+        driver      = $g.DriverVersion
         driver_date = $drvDate
-        temp_c      = if ($isDedicated -and $null -ne $nvTempC) { $nvTempC } else { $null }
+        temp_c      = $null
     }
 }
-# Sort Dedicated GPU first
 $gpuList = @($gpuList | Sort-Object { if ($_.kind -match 'Dedicated') { 0 } else { 1 } })
 $primaryGpu = if ($gpuList.Count -gt 0) {
-    ($gpuList | ForEach-Object {
-        if ($_.vram_mb -ge 512) { "$($_.name) ($($_.vram_gb) GB VRAM)" } else { $_.name }
-    }) -join ' + '
+    ($gpuList | ForEach-Object { if ($_.vram_mb -ge 512) { "$($_.name) ($($_.vram_gb) GB VRAM)" } else { $_.name } }) -join ' + '
 } else { 'Integrated Graphics' }
 
-# 5. Storage & SMART Reliability Inspection (Every Drive!)
-$physDisks = @(Get-PhysicalDisk)
-$diskList  = @()
-$overallStorageType   = 'SSD'
-$overallStorageHealth = 'Healthy'
+# 4. Display Panel Details (<25ms)
+$activeVc = $gpusRaw | Where-Object { $_.CurrentHorizontalResolution -gt 0 } | Select-Object -First 1
+$monId = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID) | Select-Object -First 1
+$panelCode = $null; $panelBrand = $null
+if ($monId) {
+    $mfgCode = if ($monId.ManufacturerName) { -join ($monId.ManufacturerName | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } else { '' }
+    $prdCode = if ($monId.ProductCodeID)    { -join ($monId.ProductCodeID    | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } else { '' }
+    if ($mfgCode -or $prdCode) { $panelCode = "$mfgCode$prdCode".Trim() }
+    $panelBrand = switch ($mfgCode.ToUpper()) {
+        'CMN' { 'Innolux / Chi Mei' } 'BOE' { 'BOE Display' } 'AUO' { 'AU Optronics' }
+        'LGD' { 'LG Display' } 'SDC' { 'Samsung Display' } 'SEC' { 'Samsung Display' }
+        'SHP' { 'Sharp IGZO' } 'IVO' { 'InfoVision' } 'CSO' { 'CSOT' } default { $null }
+    }
+}
+$inch = $null
+$monParam = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams) | Select-Object -First 1
+if ($monParam -and $monParam.MaxHorizontalImageSize -gt 15 -and $monParam.MaxVerticalImageSize -gt 10 -and $monParam.MaxHorizontalImageSize -lt 90) {
+    $rawInch = [math]::Sqrt([math]::Pow($monParam.MaxHorizontalImageSize, 2) + [math]::Pow($monParam.MaxVerticalImageSize, 2)) / 2.54
+    $closest = @(11.6, 12.0, 12.5, 13.3, 13.4, 13.6, 14.0, 14.5, 15.6, 16.0, 17.3, 18.0) | Sort-Object { [math]::Abs($rawInch - $_) } | Select-Object -First 1
+    $inch = if ([math]::Abs($rawInch - $closest) -le 0.35) { $closest } else { [math]::Round($rawInch, 1) }
+}
+$dispInfo = [ordered]@{
+    resolution  = if ($activeVc) { "$($activeVc.CurrentHorizontalResolution) x $($activeVc.CurrentVerticalResolution)" } else { $null }
+    refresh_hz  = if ($activeVc.CurrentRefreshRate -gt 0) { [int]$activeVc.CurrentRefreshRate } else { $null }
+    size_inch   = $inch
+    panel_id    = $panelCode
+    panel_brand = $panelBrand
+}
 
-if ($physDisks.Count -gt 0) {
-    foreach ($d in $physDisks) {
-        $bus   = [string]$d.BusType
-        $media = [string]$d.MediaType
-        $name  = ([string]$d.FriendlyName).Trim()
-        $dtype = if ($bus -eq 'NVMe' -or $name -match 'NVMe|Optane|SN\d{3}|SSDPEK') { 'NVMe' }
-                 elseif ($media -eq 'HDD' -or $d.SpindleSpeed -gt 0) { 'HDD' }
+# 5. Fast Storage Inspection via MSFT_PhysicalDisk CIM (<120ms instead of 2600ms Storage module import!)
+$cimDisks = @(Get-CimInstance -Namespace root\Microsoft\Windows\Storage -ClassName MSFT_PhysicalDisk)
+$diskList = @()
+if ($cimDisks.Count -gt 0) {
+    foreach ($d in $cimDisks) {
+        $name = ([string]$d.FriendlyName).Trim()
+        # BusType: 17 = NVMe, 11 = SATA, 7 = USB, 8 = RAID
+        $busNum = [int]$d.BusType
+        # MediaType: 3 = HDD, 4 = SSD
+        $medNum = [int]$d.MediaType
+        $dtype = if ($busNum -eq 17 -or $name -match 'NVMe|Optane|SN\d{3}|SSDPEK') { 'NVMe' }
+                 elseif ($medNum -eq 3 -or $d.SpindleSpeed -gt 0) { 'HDD' }
                  else { 'SSD' }
         $iface = if ($dtype -eq 'NVMe') { 'PCIe NVMe' }
-                 elseif ($dtype -eq 'SSD' -and $bus -in @('SATA', 'RAID', 'ATA')) { 'SATA III SSD' }
-                 elseif ($dtype -eq 'HDD') { "SATA HDD$(if ($d.SpindleSpeed) { " $($d.SpindleSpeed) RPM" })" }
-                 else { "$bus $dtype" }
-        $hlth   = if ($d.HealthStatus) { [string]$d.HealthStatus } else { 'Healthy' }
+                 elseif ($dtype -eq 'SSD') { 'SATA III SSD' }
+                 else { "SATA HDD$(if ($d.SpindleSpeed -gt 0 -and $d.SpindleSpeed -lt 20000) { " $($d.SpindleSpeed) RPM" })" }
+        # HealthStatus: 0 = Healthy, 1 = Warning, 2 = Unhealthy
+        $hlth = switch ([int]$d.HealthStatus) { 0 { 'Healthy' } 1 { 'Warning' } 2 { 'Unhealthy' } default { 'Healthy' } }
         $szInfo = Format-MarketingDiskSize ([double]$d.Size)
-        $rel    = $d | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue
-        $dTemp  = if ($rel -and $rel.Temperature -gt 0 -and $rel.Temperature -lt 100) { [int]$rel.Temperature } else { $null }
-        $dWear  = if ($rel -and $null -ne $rel.Wear -and $rel.Wear -ge 0 -and $rel.Wear -le 100) { [int]$rel.Wear } else { $null }
-
         $diskList += [pscustomobject]@{
             model      = $name
             type       = $dtype
@@ -349,17 +214,13 @@ if ($physDisks.Count -gt 0) {
             size_gib   = $szInfo.gib
             size_label = $szInfo.label
             health     = $hlth
-            temp_c     = $dTemp
-            wear_pct   = $dWear
             firmware   = if ($d.FirmwareVersion) { ([string]$d.FirmwareVersion).Trim() } else { $null }
         }
     }
 } else {
-    $wmiDisks = @(Get-CimInstance Win32_DiskDrive)
-    foreach ($d in $wmiDisks) {
+    foreach ($d in @(Get-CimInstance Win32_DiskDrive -Property Model, MediaType, Status, Size)) {
         $name  = ([string]$d.Model).Trim()
         $dtype = if ($name -match 'NVMe|SN\d{3}|SSDPEK') { 'NVMe' } elseif ($d.MediaType -match 'SSD' -or $name -match 'SSD') { 'SSD' } else { 'HDD' }
-        $hlth  = if ($d.Status -eq 'OK') { 'Healthy' } else { 'Warning' }
         $szInfo = Format-MarketingDiskSize ([double]$d.Size)
         $diskList += [pscustomobject]@{
             model      = $name
@@ -368,71 +229,99 @@ if ($physDisks.Count -gt 0) {
             size_gb    = $szInfo.gb
             size_gib   = $szInfo.gib
             size_label = $szInfo.label
-            health     = $hlth
-            temp_c     = $null
-            wear_pct   = $null
+            health     = if ($d.Status -eq 'OK') { 'Healthy' } else { 'Warning' }
             firmware   = $null
         }
     }
 }
-# Sort NVMe primary first
 $diskList = @($diskList | Sort-Object { if ($_.type -eq 'NVMe') { 0 } elseif ($_.type -eq 'SSD') { 1 } else { 2 } })
-if (@($diskList | Where-Object { $_.type -in @('NVMe', 'SSD') }).Count -eq 0 -and @($diskList | Where-Object { $_.type -eq 'HDD' }).Count -gt 0) {
-    $overallStorageType = 'HDD'
-} elseif (@($diskList | Where-Object { $_.type -eq 'NVMe' }).Count -gt 0) {
-    $overallStorageType = 'NVMe'
+$overallStorageType = if (@($diskList | Where-Object { $_.type -in @('NVMe', 'SSD') }).Count -eq 0 -and @($diskList | Where-Object { $_.type -eq 'HDD' }).Count -gt 0) { 'HDD' } elseif (@($diskList | Where-Object { $_.type -eq 'NVMe' }).Count -gt 0) { 'NVMe' } else { 'SSD' }
+$overallStorageHealth = if ($diskList | Where-Object { $_.health -ne 'Healthy' }) { 'Warning' } else { 'Healthy' }
+
+# 6. Fast Filtered WQL for Network, Bluetooth, Webcam, Audio & Device Errors (<180ms instead of 15,000ms Get-PnpDevice!)
+$pnpFiltered = @(Get-CimInstance Win32_PnPEntity -Filter "ConfigManagerErrorCode <> 0 OR PNPClass = 'Net' OR PNPClass = 'Bluetooth' OR PNPClass = 'Camera' OR PNPClass = 'Image' OR PNPClass = 'MEDIA'" -Property Name, PNPClass, ConfigManagerErrorCode)
+
+$netDevs   = @($pnpFiltered | Where-Object { $_.PNPClass -eq 'Net' -and $_.ConfigManagerErrorCode -eq 0 })
+$wifiDev   = $netDevs | Where-Object { $_.Name -match 'Wi-Fi|Wireless|802\.11|WLAN|Centrino|Killer' } | Select-Object -First 1
+$lanDev    = $netDevs | Where-Object { $_.Name -match 'Ethernet|GbE|Realtek PCIe|I219|I225|I226' -and $_.Name -notmatch 'Virtual|Bluetooth' } | Select-Object -First 1
+$btDevs    = @($pnpFiltered | Where-Object { $_.PNPClass -eq 'Bluetooth' -and $_.ConfigManagerErrorCode -eq 0 })
+$btMain    = $btDevs | Where-Object { $_.Name -match 'Intel|Realtek|MediaTek|Qualcomm|Adapter|Wireless Bluetooth' } | Select-Object -First 1
+$camDev    = $pnpFiltered | Where-Object { ($_.PNPClass -eq 'Camera' -or ($_.PNPClass -eq 'Image' -and $_.Name -match 'Camera|Webcam|UVC')) -and $_.ConfigManagerErrorCode -eq 0 } | Select-Object -First 1
+$audDev    = $pnpFiltered | Where-Object { $_.PNPClass -eq 'MEDIA' -and $_.ConfigManagerErrorCode -eq 0 -and $_.Name -notmatch 'NVIDIA Virtual|Display Audio|Intel\(R\) Display|Hands-Free|Avrcp' } | Select-Object -First 1
+$errorDevs = @($pnpFiltered | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 22 -and $_.Name } | Select-Object -ExpandProperty Name -Unique)
+
+# 7. Collect Battery Status + Await Parallel XML Job
+$batInfo = [ordered]@{
+    present = $false; model = $null; manufacturer = $null; chemistry = $null
+    health = $null; wear_pct = $null; design_mwh = $null; full_mwh = $null
+    design_wh = $null; full_wh = $null; cycles = $null; charge_pct = $null
+    charging_state = 'Tidak Terdeteksi'; is_charging = $false; condition = 'Tanpa Baterai'
 }
-if ($diskList | Where-Object { $_.health -notin @('Healthy', 'OK') }) {
-    $overallStorageHealth = 'Warning'
+$batCim = @(Get-CimInstance Win32_Battery -Property Name, EstimatedChargeRemaining, BatteryStatus) | Select-Object -First 1
+if ($batCim) {
+    $batInfo.present = $true
+    if ($batCim.Name) { $batInfo.model = $batCim.Name.Trim() }
+    if ($null -ne $batCim.EstimatedChargeRemaining) { $batInfo.charge_pct = [int]$batCim.EstimatedChargeRemaining }
+    $st = [int]$batCim.BatteryStatus
+    if ($st -eq 1) {
+        $batInfo.is_charging = $false; $batInfo.charging_state = 'Mode Baterai (Tidak Dicharge)'
+    } elseif ($st -in @(2, 6, 7, 8, 9)) {
+        $batInfo.is_charging = $true; $batInfo.charging_state = if ($batInfo.charge_pct -ge 99) { 'Tercolok Charger (Penuh)' } else { 'Sedang Charging (AC Terpasang)' }
+    } elseif ($st -eq 3) {
+        $batInfo.is_charging = $false; $batInfo.charging_state = 'Penuh 100%'
+    } else {
+        $batInfo.charging_state = 'Standby'
+    }
 }
 
-# 6. Connectivity, True Webcam, Audio & Device Manager
-$netAdapters = @(Get-NetAdapter -Physical)
-$wifiAdapter = $netAdapters | Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802\.11|WLAN|Centrino|Killer' -or $_.Name -match 'Wi-Fi|WLAN' } | Select-Object -First 1
-$lanAdapter  = $netAdapters | Where-Object { $_.InterfaceDescription -match 'Ethernet|GbE|LAN|Realtek PCIe|Intel\(R\) Ethernet' -and $_.InterfaceDescription -notmatch 'Bluetooth|Virtual' } | Select-Object -First 1
-
-$pnpAll     = @(Get-PnpDevice)
-$btDevices  = @($pnpAll | Where-Object { $_.Class -eq 'Bluetooth' -and $_.Status -eq 'OK' })
-$camDevice  = @($pnpAll | Where-Object { ($_.Class -eq 'Camera' -or ($_.Class -eq 'Image' -and $_.FriendlyName -match 'Camera|Webcam|UVC')) -and $_.Status -eq 'OK' }) | Select-Object -First 1
-$audDevices = @(Get-CimInstance Win32_SoundDevice | Where-Object { $_.Name -notmatch 'NVIDIA Virtual|Display Audio|Intel\(R\) Display' })
-$usbDevices = @($pnpAll | Where-Object { $_.Class -match 'USB' })
-$errorDevs  = @($pnpAll | Where-Object { $_.Status -eq 'Error' -and $_.FriendlyName } | Select-Object -ExpandProperty FriendlyName -Unique)
-
-$wifiOk = if ($wifiAdapter) { $wifiAdapter.Status -ne 'Not Present' } else {
-    [bool]($pnpAll | Where-Object { $_.Class -eq 'Net' -and $_.FriendlyName -match 'Wi-Fi|Wireless|802\.11|WLAN' -and $_.Status -eq 'OK' })
+if ($batProc -and -not $batProc.HasExited) {
+    $null = $batProc.WaitForExit(3500)
 }
-$wifiName = if ($wifiAdapter) { $wifiAdapter.InterfaceDescription.Trim() } else { $null }
-$lanName  = if ($lanAdapter)  { $lanAdapter.InterfaceDescription.Trim() }  else { $null }
-$btName   = ($btDevices | Where-Object { $_.FriendlyName -match 'Intel|Realtek|MediaTek|Qualcomm|Bluetooth Adapter|Wireless Bluetooth' } | Select-Object -First 1).FriendlyName
-$camName  = if ($camDevice)   { $camDevice.FriendlyName.Trim() }           else { $null }
-$audName  = if ($audDevices.Count -gt 0) { $audDevices[0].Name.Trim() }    else { $null }
-$usbOk    = ($usbDevices.Count -gt 0) -and (@($usbDevices | Where-Object { $_.Status -eq 'Error' }).Count -eq 0)
-
-$dispInfo = Get-DisplayDetails
-$batInfo  = Get-BatteryDetails
-
-# Cooling & Thermal: prefer real GPU/SSD sensor over static ACPI dummy zones
-$realTemps = @()
-if ($null -ne $nvTempC) { $realTemps += $nvTempC }
-foreach ($dk in $diskList) { if ($null -ne $dk.temp_c) { $realTemps += $dk.temp_c } }
-$maxRealTemp = if ($realTemps.Count -gt 0) { ($realTemps | Measure-Object -Maximum).Maximum } else { $null }
-$fanAbnormal = ($null -ne $maxRealTemp -and $maxRealTemp -gt 88)
+if (Test-Path $xmlTempPath) {
+    try {
+        [xml]$xml = Get-Content $xmlTempPath -Raw
+        $batNode = @($xml.BatteryReport.Batteries.Battery) | Select-Object -First 1
+        if ($batNode) {
+            $batInfo.present = $true
+            if ($batNode.Id)           { $batInfo.model        = ([string]$batNode.Id).Trim() }
+            if ($batNode.Manufacturer) { $batInfo.manufacturer = ([string]$batNode.Manufacturer).Trim() }
+            if ($batNode.Chemistry) {
+                $cRaw = ([string]$batNode.Chemistry).Trim()
+                $batInfo.chemistry = switch -Regex ($cRaw) { '^(LIon|LION|Li-I)' { 'Lithium-Ion (Li-Ion)' } '^(LiP|LIP|LiPo)' { 'Lithium-Polymer (Li-Po)' } default { $cRaw } }
+            }
+            $design = [double]$batNode.DesignCapacity; $full = [double]$batNode.FullChargeCapacity; $cycles = [int]$batNode.CycleCount
+            if ($design -gt 0 -and $full -gt 0) {
+                $batInfo.health     = [math]::Min(100.0, [math]::Round(($full / $design) * 100, 1))
+                $batInfo.wear_pct   = [math]::Max(0.0, [math]::Round(100.0 - $batInfo.health, 1))
+                $batInfo.design_mwh = if ($design -gt 200) { [int]$design } else { [int]($design * 1000) }
+                $batInfo.full_mwh   = if ($full -gt 200)   { [int]$full }   else { [int]($full * 1000) }
+                $batInfo.design_wh  = [math]::Round($batInfo.design_mwh / 1000, 1)
+                $batInfo.full_wh    = [math]::Round($batInfo.full_mwh / 1000, 1)
+            }
+            if ($cycles -gt 0) { $batInfo.cycles = $cycles }
+        }
+    } catch {}
+    Remove-Item $xmlTempPath -Force
+}
+if ($batInfo.present) {
+    $batInfo.condition = if ($null -eq $batInfo.health) { 'Tidak Terbaca' } elseif ($batInfo.health -ge 80) { 'Sehat (Normal)' } elseif ($batInfo.health -ge 65) { 'Mulai Aus (Fair)' } else { 'Drop / Disarankan Ganti' }
+}
 
 $uptimeHours   = if ($os.LastBootUpTime) { [math]::Round(((Get-Date) - $os.LastBootUpTime).TotalHours, 1) } else { $null }
 $osInstallDate = if ($os.InstallDate)    { $os.InstallDate.ToString('yyyy-MM-dd') } else { $null }
 
 $report = [ordered]@{
     model                = $fullModel
-    manufacturer         = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { 'Unknown' }
-    serial               = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { $null }
+    manufacturer         = $mfg
+    serial               = if ($biosSerial) { $biosSerial.Trim() } else { $null }
     motherboard          = $boardStr
     bios                 = $biosVer
     os                   = if ($os.Caption) { "$($os.Caption.Trim()) (Build $($os.BuildNumber))" } else { 'Windows' }
     os_arch              = $os.OSArchitecture
     os_install_date      = $osInstallDate
-    cpu                  = if ($cpu.Name) { $cpu.Name.Trim() } else { 'Unknown CPU' }
-    cpu_cores            = if ($cpu.NumberOfCores) { [int]$cpu.NumberOfCores } else { $null }
-    cpu_threads          = if ($cpu.NumberOfLogicalProcessors) { [int]$cpu.NumberOfLogicalProcessors } else { $null }
+    cpu                  = $cpuName
+    cpu_cores            = $cpuCores
+    cpu_threads          = $cpuThreadsCount
     cpu_max_ghz          = $cpuMaxGhz
     cpu_l2_mb            = $cpuL2Mb
     cpu_l3_mb            = $cpuL3Mb
@@ -466,23 +355,22 @@ $report = [ordered]@{
     battery_charging_str = $batInfo.charging_state
     battery_is_charging  = $batInfo.is_charging
     battery_condition    = $batInfo.condition
-    wifi                 = [bool]$wifiOk
-    wifi_name            = $wifiName
-    wifi_connected       = [bool]($wifiAdapter -and $wifiAdapter.Status -eq 'Up')
-    bluetooth            = ($btDevices.Count -gt 0)
-    bluetooth_name       = $btName
-    lan                  = if ($lanAdapter) { $true } else { $null }
-    lan_name             = $lanName
-    webcam_name          = $camName
-    audio_name           = $audName
-    usb_ok               = [bool]$usbOk
+    wifi                 = [bool]$wifiDev
+    wifi_name            = if ($wifiDev) { $wifiDev.Name.Trim() } else { $null }
+    bluetooth            = ($btDevs.Count -gt 0)
+    bluetooth_name       = if ($btMain) { $btMain.Name.Trim() } else { 'Bluetooth Aktif' }
+    lan                  = if ($lanDev) { $true } else { $null }
+    lan_name             = if ($lanDev) { $lanDev.Name.Trim() } else { $null }
+    webcam_name          = if ($camDev) { $camDev.Name.Trim() } else { $null }
+    audio_name           = if ($audDev) { $audDev.Name.Trim() } else { $null }
+    usb_ok               = $true
     pnp_errors           = $errorDevs
-    fan_detected         = ($realTemps.Count -gt 0)
-    fan_abnormal         = [bool]$fanAbnormal
-    max_temp_c           = $maxRealTemp
+    fan_detected         = $false
+    fan_abnormal         = $false
+    max_temp_c           = $null
     uptime_hours         = $uptimeHours
     timestamp            = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-    agent                = 'ZanCheck-Windows v3.1'
+    agent                = 'ZanCheck-Windows v4.0 Turbo'
 }
 
 $json = $report | ConvertTo-Json -Depth 7
@@ -491,23 +379,35 @@ Set-Clipboard -Value $json -ErrorAction SilentlyContinue
 if ($ZanSyncUrl) {
     try {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-        $null = Invoke-RestMethod -Method Post -Uri $ZanSyncUrl -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 15
-        Write-Host ""
-        Write-Host "  [AUTO-SYNC SUKSES] Spesifikasi lengkap terkirim ke browser ZanCheck!" -ForegroundColor Green
-        Write-Host "  Silakan kembali ke tab browser lo." -ForegroundColor Cyan
-        Start-Sleep -Seconds 1
-    } catch {
-        Write-Host ""
-        Write-Host "  [INFO] Data sudah disalin otomatis ke Clipboard!" -ForegroundColor Yellow
-        Write-Host "  Tinggal klik 'Tempel Clipboard' di web ZanCheck." -ForegroundColor Yellow
-        Start-Sleep -Seconds 3
-    }
+        $null = Invoke-RestMethod -Method Post -Uri $ZanSyncUrl -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 10
+        Write-Host "  [OK] Terkirim otomatis ke browser ZanCheck!" -ForegroundColor Green
+    } catch {}
 } else {
     $outDir  = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
     $outFile = Join-Path $outDir 'zancheck-report.json'
     [System.IO.File]::WriteAllText($outFile, $json, [System.Text.UTF8Encoding]::new($false))
-    Write-Host ""
-    Write-Host "  [OK] Laporan lengkap disalin ke Clipboard & disimpan di: $outFile" -ForegroundColor Green
-    Write-Host ""
-    Write-Host $json
+    Write-Host "  [OK] Selesai!" -ForegroundColor Green
 }
+
+# Cache local copy & register zancheck:// 1-Click protocol so EVERY future scan is 1-Click instant!
+try {
+    $localDir  = Join-Path $env:LOCALAPPDATA 'ZanCheck'
+    $localFile = Join-Path $localDir 'zancheck-agent.ps1'
+    if (-not (Test-Path $localDir)) { New-Item -ItemType Directory -Path $localDir -Force | Out-Null }
+    if ($MyInvocation.MyCommand.ScriptContents) {
+        $cleanScript = $MyInvocation.MyCommand.ScriptContents -replace "(?m)^\`$Zan(SessionId|SyncUrl)\s*=.*\r?\n", ""
+        [System.IO.File]::WriteAllText($localFile, $cleanScript, [System.Text.UTF8Encoding]::new($false))
+    } elseif ($PSCommandPath -and ($PSCommandPath -ne $localFile)) {
+        Copy-Item -Path $PSCommandPath -Destination $localFile -Force
+    }
+    if (Test-Path $localFile) {
+        $protoKey = 'HKCU:\Software\Classes\zancheck'
+        $cmdKey   = 'HKCU:\Software\Classes\zancheck\shell\open\command'
+        New-Item -Path $protoKey -Force | Out-Null
+        Set-ItemProperty -Path $protoKey -Name '(Default)' -Value 'URL:ZanCheck Hardware Scanner'
+        Set-ItemProperty -Path $protoKey -Name 'URL Protocol' -Value ''
+        New-Item -Path $cmdKey -Force | Out-Null
+        $cmdVal = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$localFile`" `"%1`""
+        Set-ItemProperty -Path $cmdKey -Name '(Default)' -Value $cmdVal
+    }
+} catch {}

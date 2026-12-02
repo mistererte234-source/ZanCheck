@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-ZanCheck Live Auto-Sync Relay Server
-Lightweight zero-dependency HTTP service (127.0.0.1:8791) that:
-1. Serves session-bound one-liner scripts (/w/<sid> for Windows, /m/<sid> for macOS)
-2. Relays ephemeral hardware JSON reports from agent -> open browser tab (/api/sync/<sid>)
-Reports auto-expire from RAM within 10 minutes (zero disk persistence).
+ZanCheck Live Auto-Sync Relay Server v4.0
+Supports:
+- /w/<sid> & /m/<sid> : Dynamic bootstrapper scripts
+- POST /api/ping/<sid>: Instant (<100ms) agent-started handshake so UI knows 1-click protocol succeeded
+- POST /api/sync/<sid>: Hardware JSON upload
+- GET  /api/sync/<sid>: Browser poll returning {ready, started, report}
 """
 
 import json
@@ -22,7 +23,7 @@ PUBLIC_ORIGIN = os.environ.get("ZAN_ORIGIN", "https://zancheck.zandev.id")
 SID_RE = re.compile(r"^[A-Za-z0-9_-]{3,24}$")
 TTL_SECONDS = 600
 MAX_SESSIONS = 500
-MAX_BODY_BYTES = 65536
+MAX_BODY_BYTES = 98304
 
 _lock = threading.Lock()
 _sessions = {}
@@ -39,7 +40,7 @@ def _cleanup_locked(now: float) -> None:
 
 class ZanSyncHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        return  # Keep journal quiet and avoid logging session IDs unnecessarily
+        return
 
     def _send(self, code: int, body: bytes, content_type: str = "application/json; charset=utf-8"):
         self.send_response(code)
@@ -59,34 +60,50 @@ class ZanSyncHandler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].rstrip("/")
 
         if path == "/api/health":
-            self._send(200, b'{"status":"ok"}')
+            self._send(200, b'{"status":"ok","version":"4.0"}')
             return
 
-        # Dynamic Windows PowerShell script with embedded session URL
         if path.startswith("/w/"):
-            sid = path[3:]
-            if not SID_RE.match(sid):
+            raw_sid = path[3:]
+            if not SID_RE.match(raw_sid):
                 self._send(400, b"Invalid session ID", "text/plain; charset=utf-8")
                 return
+            sid = raw_sid.upper()
             ps_path = os.path.join(BASE_DIR, "agent-windows.ps1")
             with open(ps_path, "r", encoding="utf-8") as f:
                 script = f.read()
             sync_url = f"{PUBLIC_ORIGIN}/api/sync/{sid}"
             header = f"$ZanSessionId = '{sid}'\r\n$ZanSyncUrl = '{sync_url}'\r\n"
-            self._send(200, (header + script).encode("utf-8"), "text/plain; charset=utf-8")
+            # Place variable assignments after param(...) block if present
+            if script.lstrip().startswith("#") or "param(" in script[:250]:
+                script = re.sub(
+                    r"(param\([^\)]*\))",
+                    r"\1\r\n" + header.replace("\\", "\\\\"),
+                    script,
+                    count=1,
+                )
+                out_script = script
+            else:
+                out_script = header + script
+            self._send(200, out_script.encode("utf-8"), "text/plain; charset=utf-8")
             return
 
-        # Dynamic macOS Bash script with embedded session URL
         if path.startswith("/m/"):
-            sid = path[3:]
-            if not SID_RE.match(sid):
+            raw_sid = path[3:]
+            if not SID_RE.match(raw_sid):
                 self._send(400, b"Invalid session ID", "text/plain; charset=utf-8")
                 return
+            sid = raw_sid.upper()
             sh_path = os.path.join(BASE_DIR, "agent-mac.sh")
             with open(sh_path, "r", encoding="utf-8") as f:
                 script = f.read().replace("\r\n", "\n")
             sync_url = f"{PUBLIC_ORIGIN}/api/sync/{sid}"
-            inject = f'#!/bin/bash\nZAN_SESSION_ID="{sid}"\nZAN_SYNC_URL="{sync_url}"\n'
+            ping_url = f"{PUBLIC_ORIGIN}/api/ping/{sid}"
+            inject = (
+                f'#!/bin/bash\nZAN_SESSION_ID="{sid}"\n'
+                f'ZAN_SYNC_URL="{sync_url}"\n'
+                f'curl -fsS -X POST "{ping_url}" -d "{{}}" >/dev/null 2>&1 &\n'
+            )
             if script.startswith("#!/bin/bash"):
                 script = inject + script[len("#!/bin/bash"):].lstrip("\n")
             else:
@@ -94,20 +111,23 @@ class ZanSyncHandler(BaseHTTPRequestHandler):
             self._send(200, script.encode("utf-8"), "text/plain; charset=utf-8")
             return
 
-        # Browser polling endpoint
         if path.startswith("/api/sync/"):
-            sid = path[len("/api/sync/"):]
-            if not SID_RE.match(sid):
+            raw_sid = path[len("/api/sync/"):]
+            if not SID_RE.match(raw_sid):
                 self._send(400, b'{"error":"invalid_sid"}')
                 return
+            sid = raw_sid.upper()
             now = time.time()
             with _lock:
                 _cleanup_locked(now)
                 entry = _sessions.get(sid)
                 if not entry:
-                    self._send(200, b'{"ready":false}')
+                    self._send(200, b'{"ready":false,"started":false}')
                     return
-                payload = json.dumps({"ready": True, "report": entry["data"]}).encode("utf-8")
+                if entry.get("data") is None:
+                    self._send(200, b'{"ready":false,"started":true}')
+                    return
+                payload = json.dumps({"ready": True, "started": True, "report": entry["data"]}).encode("utf-8")
             self._send(200, payload)
             return
 
@@ -115,14 +135,39 @@ class ZanSyncHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0].rstrip("/")
+
+        # Instant agent-started ping (<100ms)
+        if path.startswith("/api/ping/"):
+            raw_sid = path[len("/api/ping/"):]
+            if not SID_RE.match(raw_sid):
+                self._send(400, b'{"error":"invalid_sid"}')
+                return
+            sid = raw_sid.upper()
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 0:
+                    self.rfile.read(min(length, 1024))
+            except Exception:
+                pass
+            now = time.time()
+            with _lock:
+                _cleanup_locked(now)
+                if sid not in _sessions:
+                    _sessions[sid] = {"started": True, "data": None, "ts": now}
+                else:
+                    _sessions[sid]["started"] = True
+            self._send(200, b'{"ok":true}')
+            return
+
         if not path.startswith("/api/sync/"):
             self._send(404, b'{"error":"not_found"}')
             return
 
-        sid = path[len("/api/sync/"):]
-        if not SID_RE.match(sid):
+        raw_sid = path[len("/api/sync/"):]
+        if not SID_RE.match(raw_sid):
             self._send(400, b'{"error":"invalid_sid"}')
             return
+        sid = raw_sid.upper()
 
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -145,12 +190,12 @@ class ZanSyncHandler(BaseHTTPRequestHandler):
         now = time.time()
         with _lock:
             _cleanup_locked(now)
-            _sessions[sid] = {"data": parsed, "ts": now}
+            _sessions[sid] = {"started": True, "data": parsed, "ts": now}
 
         self._send(200, b'{"ok":true}')
 
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), ZanSyncHandler)
-    print(f"ZanCheck Sync Relay listening on http://{HOST}:{PORT}")
+    print(f"ZanCheck Sync Relay v4.0 listening on http://{HOST}:{PORT}")
     server.serve_forever()

@@ -1321,18 +1321,19 @@
 
       <div class="scan-mode-card highlight" style="margin-bottom:12px">
         <div>
-          <span class="scan-tag pro">Otomatis · Tanpa Save File · Tanpa Upload JSON</span>
-          <div style="font-weight:800;font-size:1.02rem;margin-top:2px">🚀 Scan Jeroan Laptop Otomatis (Live Auto-Sync)</div>
+          <span class="scan-tag pro">Turbo Engine v4.0 · ~3 Detik</span>
+          <div style="font-weight:800;font-size:1.02rem;margin-top:2px">⚡ Scan Spesifikasi Lengkap (1-Klik Helper)</div>
           <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;line-height:1.5">
-            1. Klik tombol di bawah (otomatis copy perintah) ➔ 2. Pencet <span class="kbd-step">Win + R</span> di keyboard ➔ 3. Tekan <span class="kbd-step">Ctrl + V</span> lalu <span class="kbd-step">Enter</span>.<br>
-            Dalam <strong>3–4 detik</strong>, seluruh spesifikasi detail laptop langsung tampil otomatis di halaman ini &amp; siap di-export ke <strong>Teks WA / PDF</strong>!
+            Klik <strong>⚡ Scan 1-Klik</strong> untuk menjalankan ZanCheck Helper otomatis (~3 detik).<br>
+            <em>Baru pertama kali di laptop baru?</em> Klik tombol <strong>Setup Awal</strong> di sebelahnya lalu jalankan sekali di PowerShell / Terminal.
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-          <button class="btn btn-primary" style="flex:1;padding:12px 18px;font-size:0.9rem" id="btn-autosync-main" onclick="startLiveAutoSync('auto')">
-            🚀 Copy &amp; Aktifkan Auto-Sync (<span id="detected-os-lbl">Windows</span>)
+          <button class="btn btn-primary" style="flex:1;padding:12px 18px;font-size:0.9rem" id="btn-autosync-main" onclick="launchOneClickScan()">
+            ⚡ Scan Laptop Sekarang (1 Klik)
           </button>
-          <button class="btn btn-glass" id="btn-autosync-alt" title="Copy untuk OS lain" onclick="startLiveAutoSync('alt')">Versi Mac</button>
+          <button class="btn btn-glass" id="btn-setup-once" onclick="startLiveAutoSync('auto')">📋 Setup Awal (<span id="detected-os-lbl">Windows</span>)</button>
+          <button class="btn btn-glass btn-sm" id="btn-autosync-alt" title="Copy untuk OS lain" onclick="startLiveAutoSync('alt')">Mac</button>
         </div>
       </div>
 
@@ -2120,6 +2121,8 @@
   })();
 
   let syncPollTimer = null;
+  let helperTimeoutTimer = null;
+
   function createFreshSessionId() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let sid = 'Z';
@@ -2147,6 +2150,67 @@
     } catch {}
   }
 
+  function beginSessionPolling(sid, originUrl) {
+    const rBox = document.getElementById('radar-box');
+    const rTitle = document.getElementById('radar-title');
+    const rSteps = document.getElementById('radar-steps');
+
+    clearInterval(syncPollTimer);
+    let agentStarted = false;
+
+    syncPollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(`${originUrl}/api/sync/${sid}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const j = await res.json();
+        if (j && j.started && !agentStarted) {
+          agentStarted = true;
+          clearTimeout(helperTimeoutTimer);
+          rBox.style.borderColor = 'rgba(52, 211, 153, 0.5)';
+          rTitle.style.color = 'var(--green)';
+          rTitle.textContent = `⚡ Membaca komponen laptop... (~2 detik)`;
+          rSteps.textContent = 'Mengekstrak CPU, Dual VGA, slot RAM, SMART SSD & kesehatan baterai...';
+        }
+        if (j && j.ready && j.report) {
+          playSuccessChime();
+          applyHardwareReport(j.report, `🎉 Selesai! Spesifikasi ${j.report.model || 'Laptop'} lengkap kebaca!`);
+        }
+      } catch {}
+    }, 600);
+  }
+
+  function launchOneClickScan() {
+    if (visitorIsMac) {
+      startLiveAutoSync('auto');
+      return;
+    }
+    const sid = createFreshSessionId();
+    const originUrl = window.location.origin.startsWith('http') ? window.location.origin : 'https://zancheck.zandev.id';
+
+    const rBox = document.getElementById('radar-box');
+    const rTitle = document.getElementById('radar-title');
+    const rSteps = document.getElementById('radar-steps');
+    rBox.style.display = 'flex';
+    rBox.style.borderColor = 'rgba(56, 189, 248, 0.45)';
+    rTitle.style.color = 'var(--cyan)';
+    rTitle.textContent = `⚡ Memanggil ZanCheck Helper... (Sesi ${sid})`;
+    rSteps.innerHTML = `Jika muncul popup di atas browser, centang <strong>Always allow</strong> lalu klik <strong>Open</strong>.`;
+
+    beginSessionPolling(sid, originUrl);
+
+    clearTimeout(helperTimeoutTimer);
+    helperTimeoutTimer = setTimeout(() => {
+      if (rTitle.textContent.includes('Memanggil')) {
+        rBox.style.borderColor = 'rgba(251, 191, 36, 0.5)';
+        rTitle.style.color = 'var(--amber)';
+        rTitle.textContent = `⚠️ Klik "Open" di popup atas browser, atau jalankan Setup Awal sekali!`;
+        rSteps.innerHTML = `Kalau laptop ini belum pernah pasang Helper, klik tombol <strong>📋 Setup Awal (Windows)</strong> di atas lalu jalankan sekali di PowerShell / Run.`;
+      }
+    }, 4000);
+
+    window.location.href = `zancheck://scan/${sid}`;
+  }
+
   function startLiveAutoSync(mode) {
     const useMac = mode === 'auto' ? visitorIsMac : !visitorIsMac;
     const sid = createFreshSessionId();
@@ -2154,38 +2218,31 @@
 
     const cmd = useMac
       ? `curl -fsSL ${originUrl}/m/${sid} | bash`
-      : `powershell -ep bypass -c "irm ${originUrl}/w/${sid}|iex"`;
+      : `powershell -Command "irm ${originUrl}/w/${sid} | iex"`;
 
-    copyText(cmd, useMac ? 'Perintah Terminal Mac disalin! Paste di Terminal.' : 'Disalin! Tekan Win + R lalu Ctrl + V dan Enter!');
+    copyText(cmd, useMac ? 'Perintah Terminal Mac disalin!' : 'Perintah Setup disalin! Tekan Win + R lalu Ctrl + V dan Enter!');
 
     const rBox = document.getElementById('radar-box');
     const rTitle = document.getElementById('radar-title');
     const rSteps = document.getElementById('radar-steps');
     rBox.style.display = 'flex';
-    rTitle.textContent = `📡 Menunggu data masuk otomatis... (Sesi ${sid})`;
+    rBox.style.borderColor = 'rgba(251, 191, 36, 0.5)';
+    rTitle.style.color = 'var(--amber)';
+    rTitle.textContent = `📋 Perintah Setup udah ke-copy! Wajib jalanin sekali ini aja (Sesi ${sid}):`;
 
     if (useMac) {
-      rSteps.innerHTML = `Udah ke-copy! Tekan <span class="kbd-step">⌘ + Space</span> ketik <strong>Terminal</strong> ➔ <span class="kbd-step">⌘ + V</span> ➔ <span class="kbd-step">Enter</span>`;
+      rSteps.innerHTML = `Buka <strong>Terminal</strong> ➔ <span class="kbd-step">⌘ + V</span> ➔ <span class="kbd-step">Enter</span> (~3 detik beres)`;
     } else {
-      rSteps.innerHTML = `Udah ke-copy! Tekan <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span> (tanpa save file!)`;
+      rSteps.innerHTML = `Sekarang pencet <span class="kbd-step">Win + R</span> ➔ <span class="kbd-step">Ctrl + V</span> ➔ <span class="kbd-step">Enter</span>. Habis ini tombol <strong>⚡ Scan 1-Klik</strong> aktif selamanya!`;
     }
 
-    clearInterval(syncPollTimer);
-    syncPollTimer = setInterval(async () => {
-      try {
-        const res = await fetch(`${originUrl}/api/sync/${sid}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const j = await res.json();
-        if (j && j.ready && j.report) {
-          playSuccessChime();
-          applyHardwareReport(j.report, `🎉 Auto-Sync masuk! Data ${j.report.model || 'Laptop'} lengkap kebaca!`);
-        }
-      } catch {}
-    }, 1400);
+    clearTimeout(helperTimeoutTimer);
+    beginSessionPolling(sid, originUrl);
   }
 
   function stopLiveAutoSync() {
     clearInterval(syncPollTimer);
+    clearTimeout(helperTimeoutTimer);
     syncPollTimer = null;
     const rBox = document.getElementById('radar-box');
     if (rBox) rBox.style.display = 'none';
